@@ -225,7 +225,7 @@ The theme publishes [Sarasa Gothic SC](https://github.com/be5invis/Sarasa-Gothic
 
 ```toml
 [modules.cjk]
-tarball = { url = "https://github.com/KKKZOZ/tola-theme-nasapunk/releases/download/sarasa-1.0.43/nasapunk-cjk.tar.gz" }
+tarball = { url = "https://github.com/KKKZOZ/tola-theme-nasapunk/releases/download/sarasa-1.0.44/nasapunk-cjk.tar.gz" }
 
 [modules.nasapunk.options]
 cjk-font = "Sarasa Gothic SC"
