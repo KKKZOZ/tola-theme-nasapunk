@@ -2,14 +2,15 @@
 // Typst source as plain text beside its HTML, and /llms.txt
 // (https://llmstxt.org), a Markdown index of the site that links to them.
 // The HTML draws formulas and figures as SVG, which text extraction drops;
-// the source keeps them as Typst math and CeTZ code, and carries the site
-// files a page imports (its figures) after the page's own. `render-site`
+// the source keeps them as Typst math and CeTZ code, and, with the
+// `source-imports` option, carries the site files a page imports (its
+// figures) after the page's own. `render-site`
 // (lib.typ) emits them.
 // Import: #import "/templates/agents.typ": agent-files, source-output
 
 #import "@tola/address:0.0.0": output-url
 #import "@tola/site:0.0.0": project-path, site
-#import "/config.typ": publish-sources
+#import "/config.typ": publish-sources, source-imports
 #import "/templates/feeds.typ": feed-output, has-feed
 
 /// The file a page's source is published as, beside its HTML:
@@ -48,13 +49,14 @@
   "/" + parts.filter(p => p != "").join("/")
 }
 
-/// A page's published source: its own file and, after it, every site file
-/// it imports or includes, directly or through another (the figures a post
-/// imports, the files those import), each under a comment naming its path.
-/// Packages, the theme among them, are left out.
+/// A page's published source: its own file and, with `source-imports`,
+/// after it every site file it imports or includes, directly or through
+/// another (the figures a post imports, the files those import), each under
+/// a comment naming its path. Packages, the theme among them, are left out.
 #let source-text(entry) = {
-  let page = repr(entry.source.file).match(regex("^path\\(\"(.*)\"\\)$")).captures.at(0)
   let text = read(entry.source.file)
+  if not source-imports { return text }
+  let page = repr(entry.source.file).match(regex("^path\\(\"(.*)\"\\)$")).captures.at(0)
   let seen = (page,)
   let queue = local-imports(text).map(t => resolve(page, t))
   let files = ()
@@ -114,7 +116,7 @@
   }
   text += "A blog written in Typst and built with Tola. "
   text += if publish-sources {
-    "Each link below is a page's Typst source, published as plain text beside the page (`index.typ.txt`): it is what the page is compiled from, with formulas as Typst math and figures as CeTZ code, which the HTML draws as SVG. Site files the page imports, such as its figures, follow the page's own source, each under a `// /path/to/file.typ` comment. Calls such as `#callout(...)` and `#img(...)` are the theme's components (NASApunk, https://github.com/KKKZOZ/tola-theme-nasapunk).\n\n"
+    "Each link below is a page's Typst source, published as plain text beside the page (`index.typ.txt`): it is what the page is compiled from, with formulas as Typst math and figures as CeTZ code, which the HTML draws as SVG." + (if source-imports { " Site files the page imports, such as its figures, follow the page's own source, each under a `// /path/to/file.typ` comment." } else { " Site files the page imports, such as figures kept in their own files, are left out." }) + " Calls such as `#callout(...)` and `#img(...)` are the theme's components (NASApunk, https://github.com/KKKZOZ/tola-theme-nasapunk).\n\n"
   } else {
     "Each link below is a page of the site.\n\n"
   }

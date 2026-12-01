@@ -29,6 +29,7 @@
   math-check: bool,
   recent-posts: int,
   publish-sources: bool,
+  source-imports: bool,
   colors: dictionary-of(union(_hex, array-of(_hex))),
   nav: array-of(schema((label: str, output: str))),
   social-links: array-of(_link),
@@ -122,6 +123,10 @@
 /// Whether each page's Typst source is published beside it
 /// (templates/agents.typ).
 #let publish-sources = _options.publish-sources
+
+/// Whether a published source carries the site files it imports (its
+/// figures) after its own text.
+#let source-imports = _options.source-imports
 
 // ============================================================================
 // Colours
