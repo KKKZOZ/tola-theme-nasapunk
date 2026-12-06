@@ -45,20 +45,53 @@
         : `Note ${a.textContent}`;
     tip.replaceChildren(head, ...body.childNodes);
     tip.classList.toggle("fn-tip-paper", isPaper);
+    tip.classList.remove("fn-tip-open");
     tip.hidden = false;
+    if (isPaper) expandable(a);
+    place(a);
+  };
 
-    // Below the ref, clamped to the viewport; above it if there is no room.
+  // A paper's abstract shows its first lines and ends in an ellipsis. The
+  // abstract, or the button under it, opens it in full in a wider popover;
+  // the button closes it again. Short abstracts get no button.
+  const expandable = (a) => {
+    const p = tip.querySelector("p.paper-abstract");
+    if (!p || p.scrollHeight <= p.clientHeight + 1) return;
+    const more = Object.assign(document.createElement("button"), { type: "button", className: "paper-more" });
+    const set = (open) => {
+      tip.classList.toggle("fn-tip-open", open);
+      more.textContent = open ? "Less" : "Full abstract";
+      more.setAttribute("aria-expanded", String(open));
+      tip.scrollTop = 0;
+      place(a);
+    };
+    more.addEventListener("click", () => set(!tip.classList.contains("fn-tip-open")));
+    p.addEventListener("click", () => tip.classList.contains("fn-tip-open") || set(true));
+    p.classList.add("is-clipped");
+    p.after(more);
+    set(false);
+  };
+
+  // Below the ref, within the text column (so a wide popover leaves the
+  // table of contents beside it alone) and the viewport; above it if there
+  // is no room; if neither has room (an opened abstract), as low in the
+  // viewport as it fits, over the ref.
+  const place = (a) => {
     const r = a.getBoundingClientRect();
     const w = tip.offsetWidth;
     const h = tip.offsetHeight;
-    const left = Math.min(Math.max(r.left - 16, 16), innerWidth - w - 16);
-    const top = r.bottom + 8 + h > innerHeight ? r.top - 8 - h : r.bottom + 8;
+    const col = a.closest(".prose")?.getBoundingClientRect();
+    const right = col && col.width >= w ? Math.min(col.right, innerWidth - 16) : innerWidth - 16;
+    const left = Math.max(Math.min(r.left - 16, right - w), 16);
+    let top = r.bottom + 8 + h > innerHeight ? r.top - 8 - h : r.bottom + 8;
+    if (top < 8) top = Math.max(8, innerHeight - h - 8);
     tip.style.left = `${left + scrollX}px`;
     tip.style.top = `${top + scrollY}px`;
   };
-  // A short delay lets the pointer travel from the ref into the popover.
+  // A short delay lets the pointer travel from the ref into the popover; a
+  // longer one once an abstract is open, as the reader is reading it.
   const hide = () => {
-    hideTimer = setTimeout(() => (tip.hidden = true), 120);
+    hideTimer = setTimeout(() => (tip.hidden = true), tip.classList.contains("fn-tip-open") ? 400 : 120);
   };
 
   // Sidenotes: on windows with a left margin (assets/styles/toc-float.css
@@ -120,4 +153,7 @@
   }
   tip.addEventListener("mouseenter", () => clearTimeout(hideTimer));
   tip.addEventListener("mouseleave", hide);
+  // Tabbing from a ref to the abstract's button keeps the popover open.
+  tip.addEventListener("focusin", () => clearTimeout(hideTimer));
+  tip.addEventListener("focusout", hide);
 })();
