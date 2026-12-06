@@ -700,6 +700,22 @@ a[role="doc-biblioref"]:hover { background: var(--tint); }
 .references .prefix { position: absolute; left: 0; width: 2.6em; text-align: right; }
 .references .prefix a { font: 500 12px var(--font-mono); color: var(--orange); text-decoration: none; }
 
+/* arXiv papers (base.typ `paper-ref`): a link to a paper is underlined like
+   a term and leads to its entry under References, which leads to arXiv.
+   The popover (.fn-tip-paper) shows the entry with its abstract open. */
+.paper-ref, .paper-ref:hover { color: inherit; text-decoration: underline dotted; text-decoration-color: var(--orange); text-decoration-thickness: 1.5px; text-underline-offset: 4px; scroll-margin-top: 24px; }
+.paper-ref:hover { background: var(--tint); }
+.papers .paper-title a:not(.fn-back) { color: var(--ink); text-decoration: none; }
+.papers .paper-title a:not(.fn-back):hover { text-decoration: underline; text-decoration-color: var(--orange); text-underline-offset: 3px; }
+.paper-meta { font-size: 12px; }
+.paper-abstract summary { width: fit-content; font: 500 11px var(--font-mono); letter-spacing: .03em; text-transform: uppercase; color: var(--orange); cursor: pointer; }
+.paper-abstract p { margin: 2px 0 .4em; }
+.fn-tip-paper { width: min(440px, calc(100vw - 32px)); }
+.fn-tip .paper-title { font-weight: 600; line-height: 1.45; }
+.fn-tip .paper-title a { text-decoration: none; }
+.fn-tip .paper-meta { margin: 2px 0 6px; color: var(--muted); }
+.fn-tip p.paper-abstract { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 9; overflow: hidden; color: var(--muted); }
+
 /* Notes beside the text (footnotes.js), on windows with a margin for them:
    assets/styles/toc-float.css shows them. */
 .sidenotes { display: none; }
@@ -1338,7 +1354,7 @@ html:has(.zoom[open]) { overflow: hidden; }
   body { display: block; min-height: 0; }
 
   .skip, .site-nav, .palette, .read-progress, .toc, .sidenotes, .heading-anchor, .code-head, .cite-copy, .post-nav, .post-footer-extra,
-  .series-nav, .series-all, .pager, .footer-links, .fn-back, .fn-tip, .latex-tip, .zoom,
+  .series-nav, .series-all, .pager, .footer-links, .fn-back, .fn-tip, .latex-tip, .zoom, .paper-abstract,
   .has-readout > .readout-idle:not(.program-foot) { display: none !important; }
   .site-footer { margin-top: 36px; padding-bottom: 0; }
   .post-head { margin-top: 24px; }

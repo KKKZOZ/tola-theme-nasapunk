@@ -7,7 +7,7 @@
 // `palette`: the theme's colours by day (templates/colors.typ), for drawings
 // that should match the page; each follows the night theme too.
 #import "/templates/colors.typ": palette
-#import "/config.typ": bibliography-style, cjk-font, code-dark-theme, code-theme
+#import "/config.typ": arxiv-papers, bibliography-style, cjk-font, code-dark-theme, code-theme
 #import "/templates/data.typ": draft-index, left-out-index, left-out-note
 #import "/templates/latex.typ": probe, to-latex
 
@@ -82,8 +82,50 @@
 /// that defines it "termref-" + slug.
 #let term-slug(name) = slugify(name, mode: "ascii")
 
-/// The "Notes" and "Terms" sections; each renders nothing when the page has
-/// no footnotes or terms.
+// arXiv papers (the `arxiv` option): a link to a paper the `arxiv` hook
+// has fetched (config.typ `arxiv-papers`) keeps its text but leads to the
+// paper's entry under "References" after the text, which
+// assets/scripts/footnotes.js previews on hover; the entry links on to
+// arXiv. Each such link leaves a `metadata` labelled <nasapunk-paper>
+// holding the paper's id, so the list follows the order papers are first
+// cited in.
+
+/// A link to an arXiv abstract, PDF or HTML page; the id is the first
+/// capture, without its version. Kept in step with `ID` in scripts/arxiv.nu.
+#let arxiv-pattern = regex("^https?://(?:www\\.|export\\.)?arxiv\\.org/(?:abs|pdf|html)/(\\d{4}\\.\\d{4,5}|[a-z-]+(?:\\.[A-Z]{2})?/\\d{7})(?:v\\d+)?(?:\\.pdf)?/?(?:[?#].*)?$")
+
+/// The id of the paper `dest` links to, if the `arxiv` hook has fetched it.
+#let arxiv-id(dest) = {
+  if arxiv-papers == none or type(dest) != str { return none }
+  let m = dest.match(arxiv-pattern)
+  if m != none and m.captures.first() in arxiv-papers { m.captures.first() }
+}
+
+/// Slug of a paper: its entry has the id "paper-" + slug, and the first
+/// link to it "paperref-" + slug. Old-style ids hold a slash.
+#let paper-slug(id) = id.replace("/", "-")
+
+/// A link to the arXiv paper `id`. A link written without text
+/// (`#link("https://arxiv.org/abs/2407.21787")`, or the bare URL) reads
+/// "arXiv 2407.21787".
+#let paper-ref(it, id) = {
+  [#metadata(id)<nasapunk-paper>]
+  context {
+    let slug = paper-slug(id)
+    let auto-text = it.body.func() == text and it.body.text == it.dest
+    let attrs = (class: "paper-ref", href: "#paper-" + slug)
+    if doc-query(selector(<nasapunk-paper>).before(here())).filter(m => m.value == id).len() == 1 {
+      attrs.insert("id", "paperref-" + slug)
+    }
+    html.a(..attrs, if auto-text { "arXiv " + id } else { it.body })
+  }
+}
+
+/// "A, B, C" for up to four authors, else "A, B, C et al.".
+#let paper-authors(names) = if names.len() <= 4 { names.join(", ") } else { names.slice(0, 3).join(", ") + " et al." }
+
+/// The "Notes", "References" (arXiv papers) and "Terms" sections; each
+/// renders nothing when the page has no footnotes, papers or terms.
 #let endnotes() = context {
   let notes = doc-query(footnote)
   if notes.len() > 0 {
@@ -95,6 +137,33 @@
         html.li(id: "fn-" + n, {
           note.body
           html.a(class: "fn-back", href: "#fnref-" + n, aria-label: "Back to text", "↩")
+        })
+      })
+    })
+  }
+  let papers = doc-query(<nasapunk-paper>).map(it => it.value).dedup()
+  if papers.len() > 0 {
+    // A page that also has a `#bibliography` keeps "References" for it.
+    let title = if doc-query(bibliography).len() > 0 { "arXiv papers" } else { "References" }
+    html.elem("section", attrs: (class: "endnotes papers", role: "doc-bibliography"), {
+      html.div(class: "label accent", title)
+      html.ol(for id in papers {
+        let p = arxiv-papers.at(id)
+        let slug = paper-slug(id)
+        html.li(id: "paper-" + slug, {
+          html.div(class: "paper-title", {
+            html.a(href: "https://arxiv.org/abs/" + id, p.title)
+            html.a(class: "fn-back", href: "#paperref-" + slug, aria-label: "Back to text", "↩")
+          })
+          html.div(class: "paper-meta", (paper-authors(p.authors), p.published.slice(0, 4), "arXiv:" + id).join(" · "))
+          // Kept out of search: abstracts would match queries the post
+          // itself is not about.
+          if p.abstract != "" {
+            html.elem("details", attrs: (class: "paper-abstract", data-pagefind-ignore: ""), {
+              html.elem("summary", "Abstract")
+              html.p(p.abstract)
+            })
+          }
         })
       })
     })
@@ -144,6 +213,8 @@
 
 #let site-link(it) = {
   let dest = it.dest
+  let paper = arxiv-id(dest)
+  if paper != none { return paper-ref(it, paper) }
   if type(dest) != str or not (dest.starts-with("/") or dest.starts-with("#")) { return it }
   let path = dest.split("#").first()
   if path == "" { return slug-fragment(it) }

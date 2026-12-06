@@ -22,6 +22,7 @@
   social-image: union(enum-of(("auto", "none")), schema((src: str, alt: str))),
   cjk-font: str,
   bibliography-style: str,
+  arxiv: bool,
   code-theme: str,
   code-dark-theme: str,
   search: bool,
@@ -93,6 +94,12 @@
   let value = _options.bibliography-style
   if value.ends-with(".csl") { project-path(value.trim("/", at: start)) } else { value }
 }
+
+/// The arXiv papers the site links to, by id ("2407.21787"), as the `arxiv`
+/// hook (scripts/arxiv.nu) writes them to data/arxiv.json: `(title:,
+/// authors:, published:, abstract:)`. `none` when the `arxiv` option is off.
+#let arxiv-papers = if _options.arxiv { json(project-path("data/arxiv.json")) }
+
 #let code-theme = if _options.code-theme == "auto" { auto } else { _options.code-theme }
 #let code-dark-theme = _options.code-dark-theme
 

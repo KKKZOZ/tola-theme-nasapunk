@@ -71,6 +71,15 @@ cjk-font = ""
 # path of a CSL file in the site, e.g. "styles/my-style.csl".
 bibliography-style = "ieee"
 
+# Links to arXiv papers (https://arxiv.org/abs/2407.21787, /pdf/, /html/)
+# preview the paper on hover (title, authors, year, abstract) and list it
+# under "References" after the text. The `arxiv` hook below reads every
+# post for such links and keeps the papers' metadata in data/arxiv.json in
+# the site, asking the arXiv API only for papers not there yet; commit the
+# file so builds without network still show them. A link to a paper missing
+# from the file stays a plain link.
+arxiv = false
+
 # Syntax colours for code: a name from @tola/code's `code-themes`
 # (`tola help "@tola/code" code-themes`), or "auto" for Typst's own.
 # `code-theme` is the day look, `code-dark-theme` the night one.
@@ -146,6 +155,16 @@ social-links = [
 # own with [modules.<alias>.assets.replace], e.g. "favicon.svg".
 [assets]
 trees = [{ source = "assets", url-prefix = "/" }]
+
+# Collects the arXiv papers the posts link to into data/arxiv.json
+# (scripts/arxiv.nu), before Typst reads it. Only papers not in the file
+# yet are fetched, so most runs make no request.
+[[hooks.before-build]]
+name = "arxiv"
+nu = "scripts/arxiv.nu"
+enabled-by = "arxiv"
+dev = "run"
+rerun-on = { include = [{ project = "content/**/*.typ" }] }
 
 # Pagefind indexes the compiled pages for /search/ (scripts/search.nu, run
 # by the Nushell built into Tola). `tola dev` skips it, so saves reload

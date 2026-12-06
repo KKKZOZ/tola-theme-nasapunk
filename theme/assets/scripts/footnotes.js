@@ -1,10 +1,11 @@
 // Footnote, term and reference previews: hovering or focusing a note ref, a
-// term (`term` in utils/ui.typ) or a citation shows the note, definition or
-// work in a popover. Touch
+// term (`term` in utils/ui.typ), a citation or a link to an arXiv paper
+// (`paper-ref` in templates/base.typ) shows the note, definition, work or
+// paper in a popover. Touch
 // screens skip it; the link still leads down to the Notes or Terms section.
 // Idempotent: safe to run more than once on the same page.
 (() => {
-  const refs = [...document.querySelectorAll(":is(.fn-ref a, a.term-ref, a[role='doc-biblioref']):not([data-bound])")];
+  const refs = [...document.querySelectorAll(":is(.fn-ref a, a.term-ref, a.paper-ref, a[role='doc-biblioref']):not([data-bound])")];
   if (!refs.length || matchMedia("(hover: none)").matches) return;
 
   let tip = document.querySelector(".fn-tip");
@@ -24,19 +25,26 @@
     const head = Object.assign(document.createElement("div"), { className: "label accent" });
     const isTerm = a.classList.contains("term-ref");
     const isWork = a.getAttribute("role") === "doc-biblioref";
+    const isPaper = a.classList.contains("paper-ref");
     // A term's entry is a <dt> and a <dd>: the popover shows the <dd>'s text.
     const body = (isTerm ? note.querySelector("dd") : note).cloneNode(true);
     body.removeAttribute("id");
     body.querySelector(".fn-back")?.remove();
+    // A paper's abstract is folded in the list and open in the popover.
+    const abstract = isPaper ? body.querySelector(".paper-abstract") : null;
+    abstract?.replaceWith(Object.assign(abstract.querySelector("p"), { className: "paper-abstract" }));
     // A work leads with its number, "[2]", which moves to the head.
     const number = isWork ? body.querySelector(".prefix") : null;
     number?.remove();
     head.textContent = isTerm
       ? `Term / ${a.textContent}`
-      : isWork
+      : isPaper
+        ? `Paper / arXiv ${decodeURIComponent(a.hash).replace("#paper-", "")}`
+        : isWork
         ? `Reference ${number?.textContent ?? ""}`.trim()
         : `Note ${a.textContent}`;
     tip.replaceChildren(head, ...body.childNodes);
+    tip.classList.toggle("fn-tip-paper", isPaper);
     tip.hidden = false;
 
     // Below the ref, clamped to the viewport; above it if there is no room.
