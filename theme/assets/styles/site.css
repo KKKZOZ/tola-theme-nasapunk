@@ -724,6 +724,10 @@ a[role="doc-biblioref"]:hover { background: var(--tint); }
 .paper-more::before { content: "\25B8\00A0"; }
 .fn-tip-open .paper-more::before { content: "\25BE\00A0"; }
 .paper-more:hover, .paper-more:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
+/* While a selection is dragged in a popover, the page around it cannot be
+   selected, so the selection stays in the popover (footnotes.js). */
+.fn-tip-selecting body { -webkit-user-select: none; user-select: none; }
+.fn-tip-selecting .fn-tip { -webkit-user-select: text; user-select: text; }
 
 /* Notes beside the text (footnotes.js), on windows with a margin for them:
    assets/styles/toc-float.css shows them. */

@@ -15,8 +15,15 @@
     document.body.append(tip);
   }
   let hideTimer;
+  // An opened abstract pins the popover: it stays while the reader reads and
+  // selects in it, until a click outside it, Escape, or a ref reached from
+  // the keyboard. `pressed`: a press that began in the popover, such as a
+  // selection being dragged, is under way.
+  let pinned = false;
+  let pressed = false;
 
-  const show = (a) => {
+  const show = (a, hover = false) => {
+    if (pinned && hover) return;
     const note = document.getElementById(decodeURIComponent(a.hash.slice(1)));
     if (!note) return;
     // The note already sits in the margin beside this line (below).
@@ -46,6 +53,7 @@
     tip.replaceChildren(head, ...body.childNodes);
     tip.classList.toggle("fn-tip-paper", isPaper);
     tip.classList.remove("fn-tip-open");
+    pinned = false;
     tip.hidden = false;
     if (isPaper) expandable(a);
     place(a);
@@ -60,13 +68,15 @@
     const more = Object.assign(document.createElement("button"), { type: "button", className: "paper-more" });
     const set = (open) => {
       tip.classList.toggle("fn-tip-open", open);
+      pinned = open;
       more.textContent = open ? "Less" : "Full abstract";
       more.setAttribute("aria-expanded", String(open));
       tip.scrollTop = 0;
       place(a);
     };
     more.addEventListener("click", () => set(!tip.classList.contains("fn-tip-open")));
-    p.addEventListener("click", () => tip.classList.contains("fn-tip-open") || set(true));
+    // A click opens it; a drag that selected some of it does not.
+    p.addEventListener("click", () => tip.classList.contains("fn-tip-open") || !getSelection().isCollapsed || set(true));
     p.classList.add("is-clipped");
     p.after(more);
     set(false);
@@ -88,10 +98,17 @@
     tip.style.left = `${left + scrollX}px`;
     tip.style.top = `${top + scrollY}px`;
   };
-  // A short delay lets the pointer travel from the ref into the popover; a
-  // longer one once an abstract is open, as the reader is reading it.
+  // A short delay lets the pointer travel from the ref into the popover.
+  // A pinned popover, or one a press is under way in, stays.
   const hide = () => {
-    hideTimer = setTimeout(() => (tip.hidden = true), tip.classList.contains("fn-tip-open") ? 400 : 120);
+    if (pinned || pressed) return;
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => pinned || (tip.hidden = true), 120);
+  };
+  const close = () => {
+    pinned = false;
+    clearTimeout(hideTimer);
+    tip.hidden = true;
   };
 
   // Sidenotes: on windows with a left margin (assets/styles/toc-float.css
@@ -146,14 +163,34 @@
 
   for (const a of refs) {
     a.dataset.bound = "1";
-    a.addEventListener("mouseenter", () => show(a));
+    a.addEventListener("mouseenter", () => show(a, true));
     a.addEventListener("focus", () => show(a));
     a.addEventListener("mouseleave", hide);
     a.addEventListener("blur", hide);
   }
   tip.addEventListener("mouseenter", () => clearTimeout(hideTimer));
   tip.addEventListener("mouseleave", hide);
-  // Tabbing from a ref to the abstract's button keeps the popover open.
+  // Tabbing from a ref to the abstract's button keeps the popover open;
+  // focus leaving the popover hides it, unless the pointer is still in it
+  // (a press on its text takes the focus off its button).
   tip.addEventListener("focusin", () => clearTimeout(hideTimer));
-  tip.addEventListener("focusout", hide);
+  tip.addEventListener("focusout", (e) => tip.contains(e.relatedTarget) || tip.matches(":hover") || hide());
+  // A selection dragged out of the popover keeps it until the press ends,
+  // and stays within it: the popover is the last thing in <body>, so a
+  // selection reaching past its edge would take in the page before it.
+  tip.addEventListener("pointerdown", () => {
+    pressed = true;
+    clearTimeout(hideTimer);
+    document.documentElement.classList.add("fn-tip-selecting");
+  });
+  const release = () => {
+    if (!pressed) return;
+    pressed = false;
+    document.documentElement.classList.remove("fn-tip-selecting");
+    if (!tip.matches(":hover")) hide();
+  };
+  document.addEventListener("pointerup", release);
+  document.addEventListener("pointercancel", release);
+  document.addEventListener("pointerdown", (e) => pinned && !tip.contains(e.target) && close());
+  document.addEventListener("keydown", (e) => e.key === "Escape" && !tip.hidden && close());
 })();
