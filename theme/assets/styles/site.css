@@ -715,11 +715,11 @@ a[role="doc-biblioref"]:hover { background: var(--tint); }
 .fn-tip .paper-title a { text-decoration: none; }
 .fn-tip .paper-meta { margin: 2px 0 6px; color: var(--muted); }
 .fn-tip p.paper-abstract { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 9; overflow: hidden; color: var(--muted); }
-.fn-tip p.paper-abstract.is-clipped { cursor: pointer; }
+.fn-tip:not(.fn-tip-open) p.paper-abstract.is-clipped { cursor: pointer; }
 /* The abstract opened in full (footnotes.js): a wider popover that scrolls
    within the viewport. The button reads like the list's "Abstract". */
 .fn-tip-paper.fn-tip-open { width: min(640px, calc(100vw - 32px)); max-height: calc(100vh - 16px); overflow-y: auto; overscroll-behavior: contain; }
-.fn-tip-open p.paper-abstract { display: block; overflow: visible; cursor: auto; }
+.fn-tip-open p.paper-abstract { display: block; overflow: visible; }
 .paper-more { display: block; margin: 2px 0 0; padding: 0; border: 0; background: none; font: 500 11px var(--font-mono); letter-spacing: .03em; text-transform: uppercase; color: var(--orange); cursor: pointer; }
 .paper-more::before { content: "\25B8\00A0"; }
 .fn-tip-open .paper-more::before { content: "\25BE\00A0"; }
