@@ -1,6 +1,6 @@
 [modules.nasapunk]
 path = "theme"
-tree_sha256 = "f156e8d05e039a8f552594d7a90c857fa4f10f54b09201b4ded159022a5a881f"
+tree_sha256 = "72e1e218f4d65344382908a0a4f6b48e1780379cfc79a64d2350ffb4dbfe9d99"
 
 [packages."@preview/cetz"]
 version = "0.5.2"

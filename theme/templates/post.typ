@@ -7,7 +7,7 @@
 
 #import "@tola/address:0.0.0": asset-url, output-url, slugify
 #import "@tola/collection:0.0.0": adjacent
-#import "@tola/document:0.0.0": headings, plain-text
+#import "@tola/document:0.0.0": plain-text
 #import "/templates/base.typ": captioned, doc-query, endnotes, figure-anchor
 #import "@tola/site:0.0.0": site
 #import "/config.typ": doc-prefix, extras, social-image, toc-depth
@@ -167,14 +167,18 @@
 // ============================================================================
 // Table of contents
 // ============================================================================
-// Headings get `id = slug of their text`, the ASCII slug Tola 0.7 wrote, so
-// existing section links keep working; ToC links use the same slug. Headings
-// whose slugs repeat get "-2", "-3", ... in document order.
+// Headings get `id = slug of their Typst <label>` when labelled (so CJK
+// headings can carry readable English anchors), else `slug of their text`,
+// the ASCII slug Tola 0.7 wrote so existing section links keep working. ToC
+// links use the same slug. Headings whose slugs repeat get "-2", "-3", ...
+// in document order.
 
-/// Slug of a heading's text.
-#let heading-slug(text) = {
+/// Base slug of a heading: its `<label>` if labelled, else its plain text.
+#let heading-slug(h) = {
+  let lbl = h.at("label", default: none)
+  let raw = if lbl != none { str(lbl) } else { plain-text(h.body) }
   // slugify rejects text with nothing left to slug, such as a lone symbol.
-  if text.match(regex("[\p{L}\p{N}]")) == none { "section" } else { slugify(text, mode: "ascii") }
+  if raw.match(regex("[\p{L}\p{N}]")) == none { "section" } else { slugify(raw, mode: "ascii") }
 }
 
 /// Fragment id for the `n`th heading with this slug.
@@ -199,8 +203,8 @@
 }
 
 #let heading-with-id(it, depth: toc-depth) = context {
-  let slug = heading-slug(plain-text(it.body))
-  let n = doc-query(selector(heading).before(it.location())).filter(h => heading-slug(plain-text(h.body)) == slug).len()
+  let slug = heading-slug(it)
+  let n = doc-query(selector(heading).before(it.location())).filter(h => heading-slug(h) == slug).len()
   let tag = "h" + str(calc.min(it.level + 1, 6))
   let id = with-suffix(slug, n)
   html.elem(tag, attrs: (id: id), {
@@ -219,18 +223,17 @@
 #let toc(depth: toc-depth) = context {
   let seen = (:)
   let entries = ()
-  // @tola/document: this page's headings, `text` being the plain text.
-  for h in headings() {
-    let slug = heading-slug(h.text)
+  for h in doc-query(heading) {
+    let slug = heading-slug(h)
     seen.insert(slug, seen.at(slug, default: 0) + 1)
-    if h.level <= depth { entries.push((h, with-suffix(slug, seen.at(slug)))) }
+    if h.outlined and h.level <= depth { entries.push((h, with-suffix(slug, seen.at(slug)))) }
   }
   if entries.len() < 2 { return }
   html.aside(class: "toc", html.nav(class: "toc-inner", aria-label: "Table of contents", {
     label("Contents", class: "accent")
     html.ol(class: "toc-list", for (h, id) in entries {
       html.li(class: "toc-l" + str(h.level), html.a(href: "#" + id, {
-        html.span(class: "toc-num", heading-num(h.level, h.location))
+        html.span(class: "toc-num", heading-num(h.level, h.location()))
         // A hand-written footnote ref in a heading carries an id; the heading
         // keeps it, the ToC copy drops it.
         show html.elem.where(tag: "sup"): none
