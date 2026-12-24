@@ -1,5 +1,5 @@
 // Page metadata and the published post list.
-// Import: #import "/templates/data.typ": select-pages, post-records, series-parts, post-index, draft-urls, draft-index, left-out-posts, left-out-index, left-out-note
+// Import: #import "/templates/data.typ": select-pages, post-records, series-parts, series-tone, post-index, draft-urls, draft-index, left-out-posts, left-out-index, left-out-note
 
 #import "@tola/address:0.0.0": join-route, output-of, output-url, slugify
 #import "@tola/schema:0.0.0": date, nullable, one-or-many, optional, schema
@@ -114,6 +114,17 @@
   posts
     .filter(p => p.series == name)
     .sorted(key: p => (if p.part == none { 1 } else { 0 }, if p.part == none { 0 } else { p.part }, p.date, p.title))
+}
+
+/// How many series colours there are: `series-1`, ... in colors.typ.
+#let series-tones = 5
+
+/// The colour of the series `name`, as an inline style setting `--tone`.
+/// Series take the colours in turn by the date of their first post, so a
+/// new series or a new part leaves the others' as they are.
+#let series-tone(posts, name) = {
+  let names = posts.filter(p => p.series != none).sorted(key: p => (p.date, p.title)).map(p => p.series).dedup()
+  "--tone: var(--series-" + str(calc.rem(names.position(n => n == name), series-tones) + 1) + ")"
 }
 
 /// The post records, for helpers that run inside a source's body (`xref`,

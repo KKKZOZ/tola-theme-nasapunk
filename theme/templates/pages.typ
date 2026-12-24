@@ -5,7 +5,7 @@
 #import "@tola/address:0.0.0": output-url
 #import "@tola/site:0.0.0": site
 #import "/config.typ": posts-per-page
-#import "/templates/data.typ": series-parts
+#import "/templates/data.typ": series-parts, series-tone
 #import "/templates/layout.typ" as layout
 #import "/templates/page.typ": page
 #import "/templates/post.typ": doc-number, pad, part-title
@@ -55,6 +55,16 @@
   ))
 }
 
+/// The series a post belongs to and its place there, "AI Infra 5/7", for the
+/// home page's list. As in the post itself, a series of one part is not named.
+#let series-note(posts, p) = if p.series != none {
+  let parts = series-parts(posts, p.series)
+  if parts.len() < 2 { return }
+  let n = parts.position(q => q.output == p.output) + 1
+  " "
+  html.span(class: "entry-series", style: series-tone(posts, p.series), p.series + " " + str(n) + "/" + str(parts.len()))
+}
+
 /// The home page and its following pages, `posts-per-page` posts each
 /// (an option), by `weight`.
 /// The sort is stable, so equal weights stay newest first; other listings
@@ -67,7 +77,7 @@
     page(home-output(n), if n > 1 { "Page " + str(n) }, posts: posts, {
       if n == 1 { layout.hero(subtitle: site.description); home-status(posts) }
       html.div(class: "section-label", layout.label(class: "accent")[Recent posts])
-      layout.post-list(listed.slice(first, calc.min(listed.len(), first + posts-per-page)), start: listed.len() - first)
+      layout.post-list(listed.slice(first, calc.min(listed.len(), first + posts-per-page)), start: listed.len() - first, note: p => series-note(posts, p))
       pager(n, count)
     })
   }
@@ -198,7 +208,8 @@
 /// program, then one section per series, its parts in order (data.typ
 /// `series-parts`). The program flown most recently comes first. A card's
 /// track has one segment per part: pointing at one reads out the part on the
-/// card's last line, and a click opens it.
+/// card's last line, and a click opens it. Card and section carry the
+/// series' colour (data.typ `series-tone`).
 #let series(posts) = page("series/index.html", "Series", posts: posts, {
   let programs = posts
     .map(p => p.series)
@@ -229,7 +240,7 @@
     let n = s.parts.len()
     // Children are blocks or all inline: Typst wraps a lone inline element
     // beside a block in <p>.
-    html.li(html.div(class: "program has-readout", {
+    html.li(html.div(class: "program has-readout", style: series-tone(posts, s.name), {
       html.div(class: "program-head", {
         html.span(class: "program-code", code(i))
         html.span(class: "program-count", str(n) + if n == 1 { " stage" } else { " stages" })
@@ -251,11 +262,11 @@
     }))
   })
   for (i, s) in programs.enumerate() {
-    html.section(class: "index-section", {
+    html.section(class: "index-section is-series", style: series-tone(posts, s.name), {
       layout.index-heading(s.name, s.parts.len(), id: layout.tag-slug(s.name), code: code(i), back: "#programs")
       html.ol(class: "index-list has-code", for (j, p) in s.parts.enumerate() {
         html.li(html.a(href: p.permalink, {
-          layout.label("Stage " + pad(j + 1, 2), class: "accent")
+          layout.label("Stage " + pad(j + 1, 2))
           html.div(class: "index-title", part-title(p))
           layout.label(layout.fmt-date(p.date), class: "index-code")
         }))

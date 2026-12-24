@@ -64,6 +64,15 @@
   band-4: rgb("#719c98"),
   band-5: rgb("#355b70"),
 
+  // One per series, in turn (`series-tone` in data.typ): the livery's bands,
+  // ordered so that neighbours differ, the blue lifted at night. For blocks
+  // of colour only: as text the yellow is too pale.
+  series-1: rgb("#de783c"),
+  series-2: (rgb("#355b70"), rgb("#5a8ba6")),
+  series-3: rgb("#e3b65a"),
+  series-4: rgb("#719c98"),
+  series-5: rgb("#b84636"),
+
   // Drawings only (`c` in utils/figure.typ, utils/diagram.typ): connector
   // lines, greys and the pale tints of the strong tones.
   line: (rgb("#7d8987"), rgb("#84908e")),

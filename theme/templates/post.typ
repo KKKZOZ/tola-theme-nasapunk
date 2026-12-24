@@ -11,7 +11,7 @@
 #import "/templates/base.typ": captioned, doc-query, endnotes, figure-anchor
 #import "@tola/site:0.0.0": site
 #import "/config.typ": doc-prefix, extras, social-image, toc-depth
-#import "/templates/data.typ": series-parts
+#import "/templates/data.typ": series-parts, series-tone
 #import "/templates/layout.typ" as layout: fmt-date, label, series-href
 #import "/templates/agents.typ": source-output
 #import "/templates/page.typ": html-document
@@ -141,10 +141,14 @@
   let i = parts.position(p => p.output == output)
   if i == none or parts.len() < 2 { return }
   let (older, newer) = (if i > 0 { parts.at(i - 1) }, parts.at(i + 1, default: none))
-  html.nav(class: "series", aria-label: "Series", {
+  html.nav(class: "series", aria-label: "Series", style: series-tone(posts, name), {
     html.div(class: "series-head", {
       html.a(href: series-href(name), "Series / " + name)
       html.span("Part " + str(i + 1) + " of " + str(parts.len()))
+    })
+    // One segment per part, lit up to this one, as the head says in words.
+    html.div(class: "series-track", aria-hidden: true, for j in range(parts.len()) {
+      html.span(..if j <= i { (class: "is-lit") })
     })
     html.div(class: "series-nav", {
       if older != none { html.a(class: "prev", href: older.permalink, "← " + part-title(older)) } else { html.span() }

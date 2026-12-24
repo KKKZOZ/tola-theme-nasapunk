@@ -271,6 +271,9 @@ main { flex: 1; width: 100%; }
 }
 .entry-title { margin: 2px 0 4px; font: 700 24px/1.2 var(--font-title); text-wrap: balance; transition: color .15s; }
 .entry-item > a:hover .entry-title { color: var(--orange); }
+/* The post's series beside the date, with a block of its colour. */
+.entry-series { margin-left: 8px; color: var(--muted); }
+.entry-series::before { content: ""; display: inline-block; width: 14px; height: 6px; margin-right: 6px; vertical-align: .1em; background: var(--tone); }
 /* Three lines at most, so a long summary leaves room for the next post. */
 .entry-summary { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; margin: 0; color: var(--muted); }
 
@@ -452,10 +455,14 @@ a.density-bar:is(:hover, :focus-visible) { --fill: var(--ink); --rule: var(--ink
 .index-heading.is-code:target .index-heading-code,
 .index-heading.is-code:target > .label { color: var(--dark-strong); }
 .index-heading.is-code + .index-list { margin-top: 2px; }
+/* A series' section is marked in its colour, its code and count in grey. */
+:where(.prose) .is-series > .index-heading.is-code { border-left: 6px solid var(--tone); }
+.is-series > .index-heading > :is(.index-heading-code, .label.accent) { color: color-mix(in srgb, var(--ink) 72%, var(--panel)); }
 
 /* Series: mission programs (pages.typ `series`). Each card draws its parts as
    the stages of a track, one link per part: the one pointed at (or focused)
-   lifts in ink, and reads out its title over the dates on the last line. */
+   lifts in ink, and reads out its title over the dates on the last line.
+   `--tone` is the series' colour (data.typ `series-tone`), kept to blocks. */
 .program-grid {
   list-style: none;
   display: grid;
@@ -471,16 +478,16 @@ a.density-bar:is(:hover, :focus-visible) { --fill: var(--ink); --rule: var(--ink
   flex-direction: column;
   gap: 6px;
   height: 100%;
-  padding: 10px 12px 12px;
+  padding: 8px 12px 12px;
   border: .5px solid var(--rule);
-  border-top: 2px solid var(--ink);
+  border-top: 4px solid var(--tone);
   transition: border-color .15s;
 }
-.program:hover { border-top-color: var(--orange); }
+.program:hover { border-top-color: var(--ink); }
 .program-head { font: 500 11px/1.4 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; }
 .program-head { display: flex; justify-content: space-between; gap: 12px; }
 .program-code { color: var(--muted); }
-.program-count { color: var(--orange); font-variant-numeric: tabular-nums; }
+.program-count { color: var(--muted); font-variant-numeric: tabular-nums; }
 .program-name a { font: 700 20px/1.2 var(--font-title); color: var(--ink); text-decoration: none; transition: color .15s; }
 .program-name a:hover { color: var(--orange); }
 .program-track { display: flex; gap: 3px; margin-top: auto; }
@@ -491,7 +498,7 @@ a.density-bar:is(:hover, :focus-visible) { --fill: var(--ink); --rule: var(--ink
   content: "";
   display: block;
   height: 6px;
-  background: var(--orange);
+  background: var(--tone);
   transition: background-color .15s, transform .15s;
 }
 .program-track a:is(:hover, :focus-visible)::before { background: var(--ink); transform: scaleY(1.6); }
@@ -655,20 +662,25 @@ a.density-bar:is(:hover, :focus-visible) { --fill: var(--ink); --rule: var(--ink
 .post-footer-extra { margin-top: 40px; }
 
 /* Series box under the doc control block (post.typ): an ink head bar like
-   the callouts, older / newer parts, and the full part list folded away. */
+   the callouts, marked in the series' colour, a track lit up to this part,
+   older / newer parts, and the full part list folded away. */
 .series { margin-top: 20px; border: .5px solid var(--rule); }
 .series-head {
   display: flex;
   justify-content: space-between;
   gap: 12px;
   padding: 5px 11px;
+  border-left: 6px solid var(--tone);
   background: var(--bar);
   color: var(--on-bar);
   font: 700 12px/1.4 var(--font-mono);
   letter-spacing: .08em;
   text-transform: uppercase;
 }
-.series-head span:last-child { flex: none; color: var(--dark-strong); }
+.series-head span:last-child { flex: none; }
+.series-track { display: flex; gap: 3px; padding: 10px 12px 0; }
+.series-track > span { flex: 1; height: 6px; background: var(--rule); }
+.series-track > .is-lit { background: var(--tone); }
 .series-head a { color: inherit; text-decoration: none; }
 .series-head a:hover { color: var(--dark-strong); }
 .series-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 10px 12px 4px; font-size: 13px; line-height: 1.45; }
@@ -682,8 +694,16 @@ a.density-bar:is(:hover, :focus-visible) { --fill: var(--ink); --rule: var(--ink
 .series-all li { display: flex; gap: 10px; padding: 3px 0; }
 .series-all li a { display: flex; gap: 10px; color: var(--muted); text-decoration: none; }
 .series-all li a:hover { color: var(--orange); }
-.series-num { flex: none; color: var(--orange); }
+.series-num { flex: none; color: var(--muted); }
 .series-all .is-current { color: var(--ink); font-weight: 600; }
+
+/* High contrast (Windows): backgrounds are dropped, so the segments are
+   drawn in the system's own colours. */
+@media (forced-colors: active) {
+  .program-track a::before { background: LinkText; }
+  .series-track > span { border: 1px solid CanvasText; }
+  .series-track > .is-lit, .entry-series::before { background: CanvasText; }
+}
 
 /* Endnotes (base.typ): numbered refs in the text, a Notes section at the end. */
 .fn-ref { font: 500 .72em/0 var(--font-mono); vertical-align: super; }
@@ -1415,7 +1435,7 @@ html:has(.zoom[open]) { overflow: hidden; }
   body { display: block; min-height: 0; }
 
   .skip, .site-nav, .palette, .read-progress, .toc, .sidenotes, .heading-anchor, .code-head, .cite-copy, .post-nav, .post-footer-extra,
-  .series-nav, .series-all, .pager, .footer-links, .fn-back, .fn-tip, .latex-tip, .zoom, .paper-abstract,
+  .series-track, .series-nav, .series-all, .pager, .footer-links, .fn-back, .fn-tip, .latex-tip, .zoom, .paper-abstract,
   .has-readout > .readout-idle:not(.program-foot) { display: none !important; }
   .site-footer { margin-top: 36px; padding-bottom: 0; }
   .post-head { margin-top: 24px; }

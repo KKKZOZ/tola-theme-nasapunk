@@ -276,13 +276,14 @@
 }
 
 /// Numbered post listing, counting down from `start` (default: the count).
-#let post-list(posts, start: auto) = html.ol(class: "entry-list", for (i, p) in posts.enumerate() {
+/// `note(p)` adds to the line with the post's date.
+#let post-list(posts, start: auto, note: p => none) = html.ol(class: "entry-list", for (i, p) in posts.enumerate() {
   let n = if start == auto { posts.len() } else { start } - i
   let code = "/" + if n < 10 { "0" } + str(n)
   html.li(class: "entry-item", html.a(href: p.permalink, {
     label(code, class: "entry-code")
     html.div(class: "entry-body", {
-      label(fmt-date(p.at("date", default: none)), class: "accent")
+      label(class: "accent", { fmt-date(p.at("date", default: none)); note(p) })
       html.h3(class: "entry-title", p.title)
       if p.at("summary", default: none) != none { html.p(class: "entry-summary", p.summary) }
       tag-list(p.at("tags", default: ()), linked: false)
