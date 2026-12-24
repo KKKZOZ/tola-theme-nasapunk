@@ -80,11 +80,12 @@ bibliography-style = "ieee"
 # from the file stays a plain link.
 arxiv = false
 
-# Syntax colours for code: a name from @tola/code's `code-themes`
-# (`tola help "@tola/code" code-themes`), or "auto" for Typst's own.
-# `code-theme` is the day look, `code-dark-theme` the night one.
-code-theme = "auto"
-code-dark-theme = "github-dark"
+# Syntax colours for code: "nasapunk", drawn from the theme's colours (the
+# `colors` option included), or a name from @tola/code's `code-themes`
+# (`tola help "@tola/code" code-themes`). `code-theme` is the day look, and
+# may also be "auto" for Typst's own; `code-dark-theme` is the night one.
+code-theme = "nasapunk"
+code-dark-theme = "nasapunk"
 
 # Full-text search with Pagefind (/search/ and the `search` hook below).
 # The first build downloads Pagefind (about 50 MB) into .tola/.

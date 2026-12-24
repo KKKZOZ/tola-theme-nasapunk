@@ -100,7 +100,8 @@
 /// authors:, published:, abstract:)`. `none` when the `arxiv` option is off.
 #let arxiv-papers = if _options.arxiv { json(project-path("data/arxiv.json")) }
 
-#let code-theme = if _options.code-theme == "auto" { auto } else { _options.code-theme }
+/// Names of syntax themes, by day and by night (templates/code-theme.typ).
+#let code-theme = _options.code-theme
 #let code-dark-theme = _options.code-dark-theme
 
 // ============================================================================

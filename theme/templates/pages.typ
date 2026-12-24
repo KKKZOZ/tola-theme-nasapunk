@@ -135,10 +135,15 @@
   }
 })
 
+/// The most tags with a single post the tag directory lists in the open;
+/// more than that fold away under the others.
+#let max-single-tags = 9
+
 /// Tags as a telemetry channel index: a traffic summary, a directory with a
-/// level meter per tag (scaled to the busiest one), then one section per
-/// tag, its posts listed with their document numbers. Pointing at a channel
-/// dims the others and reads it out under the directory.
+/// level meter per tag (scaled to the busiest one; a long tail of tags with
+/// one post is folded, `max-single-tags`), then one section per tag, its
+/// posts listed with their document numbers. Pointing at a channel dims the
+/// others and reads it out under the directory.
 #let tags(posts) = page("tags/index.html", "Tags", posts: posts, {
   let groups = layout.posts-by-tag(posts)
   let channel(i) = "CH-" + pad(i + 1, 2)
@@ -152,7 +157,7 @@
   ))
   html.div(class: "section-label", id: "channels", layout.label(class: "accent")[Directory / by traffic])
   html.div(class: "channel-board has-readout", {
-    html.ol(class: "channel-grid", for (i, (tag, items)) in groups.enumerate() {
+    let grid(entries) = html.ol(class: "channel-grid", for (i, (tag, items)) in entries {
       let level = str(calc.round(items.len() / peak * 100, digits: 1)) + "%"
       let n = items.len()
       html.li(html.a(class: "channel", href: layout.tag-href(tag), style: "--level: " + level, {
@@ -165,6 +170,20 @@
         })
       }))
     })
+    // `groups` runs by post count, so the tags with one post come last.
+    let entries = groups.enumerate()
+    let shared = entries.filter(((i, (tag, items))) => items.len() > 1)
+    let single = entries.slice(shared.len())
+    if shared.len() > 0 and single.len() > max-single-tags {
+      grid(shared)
+      html.elem("details", attrs: (class: "channel-fold"), {
+        html.elem("summary", attrs: (class: "label accent"), {
+          [Single-post channels]
+          html.span(class: "channel-fold-count", str(single.len()))
+        })
+        grid(single)
+      })
+    } else { grid(entries) }
     html.div(class: "readout-idle", "Point at a channel to read it")
   })
   for (i, (tag, items)) in groups.enumerate() {

@@ -271,7 +271,8 @@ main { flex: 1; width: 100%; }
 }
 .entry-title { margin: 2px 0 4px; font: 700 24px/1.2 var(--font-title); text-wrap: balance; transition: color .15s; }
 .entry-item > a:hover .entry-title { color: var(--orange); }
-.entry-summary { margin: 0; color: var(--muted); }
+/* Three lines at most, so a long summary leaves room for the next post. */
+.entry-summary { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; margin: 0; color: var(--muted); }
 
 .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .tag {
@@ -414,10 +415,18 @@ a.density-bar:is(:hover, :focus-visible) { --fill: var(--ink); --rule: var(--ink
 .channel:hover .channel-name { color: var(--orange); }
 .channel:hover .channel-code { color: var(--ink); }
 .channel { transition: opacity .15s; }
-.channel-grid:has(.channel:is(:hover, :focus-visible)) .channel:not(:hover, :focus-visible) { opacity: .4; }
+.channel-board:has(.channel:is(:hover, :focus-visible)) .channel:not(:hover, :focus-visible) { opacity: .4; }
 .channel:focus-visible { outline: none; }
 .channel:focus-visible .channel-name { color: var(--orange); }
 .channel-board > .readout-idle { padding-top: 6px; }
+/* The tags with a single post, folded under the rest when there are many. */
+.channel-fold { margin: 14px 0 8px; }
+.channel-fold > summary { display: flex; gap: 8px; align-items: baseline; width: fit-content; padding: 4px 0; cursor: pointer; list-style: none; }
+.channel-fold > summary::-webkit-details-marker { display: none; }
+.channel-fold > summary::before { content: "+"; flex: none; width: 1ch; }
+.channel-fold[open] > summary::before { content: "\2212"; }
+.channel-fold > summary:hover { color: var(--ink); }
+.channel-fold-count { color: var(--muted); }
 
 /* Tag sections open on a channel bar; the one a post's tag link lands on
    lights up in ink. */
@@ -890,7 +899,7 @@ a[role="doc-biblioref"]:hover { background: var(--tint); }
 .prose { font-size: 16px; text-wrap: pretty; }
 :where(.prose > :first-child) { margin-top: 0; }
 
-:where(.prose) p, :where(.prose) ul, :where(.prose) ol, :where(.prose) blockquote, :where(.prose) table, :where(.prose) pre { margin: 0 0 1.1em; }
+:where(.prose) p, :where(.prose) ul, :where(.prose) ol, :where(.prose) blockquote, :where(.prose) .table-scroll, :where(.prose) pre { margin: 0 0 1.1em; }
 
 :where(.prose) h2, :where(.prose) h3, :where(.prose) h4, :where(.prose) h5 {
   font-family: var(--font-title);
@@ -1007,16 +1016,48 @@ a[role="doc-biblioref"]:hover { background: var(--tint); }
 .demo-src[open] > summary { margin-bottom: 8px; }
 
 /* Tables: ink header with orange rule, zebra rows, tinted first column. */
-/* A block so a wide table scrolls sideways; as wide as its cells, centered. */
+/* As wide as its cells, centered. One wider than the column scrolls sideways
+   in its box (base.typ), whose edge fades while there is more past it: the
+   mask leaves out a band at each end, and the box's own scroll position sets
+   how wide each band is. A table that fits has no scroll range and no fade.
+   Browsers without scroll-driven animations get the same from reading.js. */
 :where(.prose) table {
   width: fit-content;
   max-width: 100%;
   margin-inline: auto;
   border-collapse: collapse;
-  display: block;
-  overflow-x: auto;
   font-size: 14px;
 }
+@property --fade-start { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --fade-end { syntax: "<length>"; inherits: false; initial-value: 0px; }
+.table-scroll {
+  --fade: 36px;
+  overflow-x: auto;
+  -webkit-mask:
+    linear-gradient(to right, transparent, #000) 0 0 / var(--fade-start) 100% no-repeat,
+    linear-gradient(#000 0 0) var(--fade-start) 0 / calc(100% - var(--fade-start) - var(--fade-end)) 100% no-repeat,
+    linear-gradient(to left, transparent, #000) 100% 0 / var(--fade-end) 100% no-repeat;
+  mask:
+    linear-gradient(to right, transparent, #000) 0 0 / var(--fade-start) 100% no-repeat,
+    linear-gradient(#000 0 0) var(--fade-start) 0 / calc(100% - var(--fade-start) - var(--fade-end)) 100% no-repeat,
+    linear-gradient(to left, transparent, #000) 100% 0 / var(--fade-end) 100% no-repeat;
+}
+@supports (animation-timeline: scroll()) {
+  .table-scroll {
+    /* Longhands: Tola's minifier writes the shorthand's automatic duration
+       as 0s, which ends both animations at once. */
+    animation-name: fade-start, fade-end;
+    animation-duration: auto;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: scroll(self inline);
+    animation-range: 0 var(--fade), calc(100% - var(--fade)) 100%;
+  }
+}
+@keyframes fade-start { from { --fade-start: 0px; } to { --fade-start: var(--fade); } }
+@keyframes fade-end { from { --fade-end: var(--fade); } to { --fade-end: 0px; } }
+.table-scroll.more-start { --fade-start: var(--fade); }
+.table-scroll.more-end { --fade-end: var(--fade); }
 :where(.prose) th, :where(.prose) td {
   padding: 7px 10px;
   text-align: left;
@@ -1050,7 +1091,7 @@ a[role="doc-biblioref"]:hover { background: var(--tint); }
 :where(.prose) figure { scroll-margin-top: 24px; }
 :where(.prose) figure:target > figcaption { color: var(--ink); }
 :where(.prose) figcaption:first-child { margin: 0 0 8px; }
-:where(.prose) figure > table { margin-bottom: 0; }
+:where(.prose) figure > .table-scroll { margin-bottom: 0; }
 .figure-num { color: var(--orange); font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
 .math-block { margin: 1.2em 0; text-align: center; overflow-x: auto; }
 .math-block > svg { margin-inline: auto; }
@@ -1284,6 +1325,10 @@ html:has(.zoom[open]) { overflow: hidden; }
 /* ========================================================================== */
 
 @media (max-width: 600px) {
+  /* Columns take the width their text asks for, up to 12em, in place of
+     being squeezed to a few characters each; the table scrolls instead. */
+  .table-scroll > table { width: max-content; min-width: 100%; max-width: none; }
+  .table-scroll > table :is(th, td) { max-width: 12em; }
   .header-bar { position: relative; flex-direction: column; align-items: flex-start; }
   .site-nav { flex-wrap: wrap; gap: 4px 16px; }
   /* The switch sits beside the title, not on a row of its own under the links. */
@@ -1328,6 +1373,9 @@ html:has(.zoom[open]) { overflow: hidden; }
     animation-duration: 0s !important;
     animation-iteration-count: 1 !important;
   }
+  /* Not motion: follows the scroll position (a zero duration would show the
+     wrong edge). */
+  .table-scroll { animation-duration: auto !important; }
 }
 
 /* ========================================================================== */
@@ -1374,7 +1422,8 @@ html:has(.zoom[open]) { overflow: hidden; }
 
   /* Wide content wraps or fits the page: nothing scrolls on paper. */
   :where(.prose) pre { overflow: visible; white-space: pre-wrap; overflow-wrap: anywhere; }
-  :where(.prose) table, .math-block { overflow: visible; }
+  .table-scroll, .math-block { overflow: visible; }
+  .table-scroll { -webkit-mask: none; mask: none; }
   figure:has(> .img-bleed) { margin-inline: 0; }
 
   /* A link's address after its text, for links that leave the site. */

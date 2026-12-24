@@ -40,3 +40,19 @@
   addEventListener("resize", update, { passive: true });
   update();
 })();
+
+// The fading edge of a table that scrolls sideways (site.css `.table-scroll`),
+// for browsers without scroll-driven animations.
+(() => {
+  if (CSS.supports("animation-timeline", "scroll()")) return;
+  for (const box of document.querySelectorAll(".table-scroll")) {
+    if (box.dataset.bound) continue;
+    box.dataset.bound = "1";
+    const mark = () => {
+      box.classList.toggle("more-start", box.scrollLeft > 1);
+      box.classList.toggle("more-end", box.scrollLeft + box.clientWidth < box.scrollWidth - 1);
+    };
+    box.addEventListener("scroll", mark, { passive: true });
+    new ResizeObserver(mark).observe(box);
+  }
+})();

@@ -3,11 +3,12 @@
 
 #import "@tola/address:0.0.0": slugify
 #import "@tola/document:0.0.0": current-document
-#import "@tola/code:0.0.0": code-themes, render-code
+#import "@tola/code:0.0.0": render-code
 // `palette`: the theme's colours by day (templates/colors.typ), for drawings
 // that should match the page; each follows the night theme too.
 #import "/templates/colors.typ": palette
 #import "/config.typ": arxiv-papers, bibliography-style, cjk-font, code-dark-theme, code-theme
+#import "/templates/code-theme.typ": code-look
 #import "/templates/data.typ": draft-index, left-out-index, left-out-note
 #import "/templates/latex.typ": probe, to-latex
 
@@ -322,7 +323,13 @@
     it
     in-figure.update(false)
   }
-  show table: it => context if in-figure.get() { it } else { figure(it) }
+  // In a page a table sits in a box of its own, which scrolls sideways when
+  // the table is wider than the column (`.table-scroll` in site.css).
+  show table: it => context {
+    let boxed = if target() == "html" { html.div(class: "table-scroll", it) } else { it }
+    // The kind is named, as the box hides the table from `figure`.
+    if in-figure.get() { boxed } else { figure(kind: table, boxed) }
+  }
   // Tables carry their caption above, as is usual for tables.
   show figure.where(kind: table): set figure.caption(position: top)
   show figure.caption: it => context if target() == "html" { figure-caption(it) } else { it }
@@ -345,8 +352,8 @@
   // Code is highlighted by @tola/code: Typst's tokens as classes, coloured
   // by its stylesheet (layout.typ `head`) in `code-theme`, and in
   // `code-dark-theme` while the page is in the night theme.
-  set raw(theme: if code-theme == auto { auto } else { code-themes.at(code-theme) })
-  show raw: render-code.with(dark-theme: code-themes.at(code-dark-theme))
+  set raw(theme: code-look(code-theme, "day"))
+  show raw: render-code.with(dark-theme: code-look(code-dark-theme, "night"))
 
   // Code blocks get a bar with the language and a copy button. The button
   // starts hidden and is revealed by assets/scripts/copy.js.
