@@ -1,6 +1,6 @@
 // The papers a site is about: those its posts are notes on (the `paper`
 // field of `tola-meta`) and the arXiv papers its posts link to (the `arxiv`
-// option). Posts, the "References" list and /papers/ (pages.typ) show them.
+// option). Posts, the "References" list and /reading/ (pages.typ) show them.
 // Import: #import "/templates/papers.typ": arxiv-id, paper-field, resolve-paper, paper-slug, paper-authors, paper-line, paper-abstract, papers-listed
 
 #import "@tola/schema:0.0.0": nullable, one-or-many, optional, schema, union
@@ -112,7 +112,7 @@
   })
 }
 
-/// Whether the site lists its papers on /papers/: some post is a note on
+/// Whether the site lists its papers on /reading/: some post is a note on
 /// one, or the `arxiv` option is on. Set by `render-site` (lib.typ), for the
 /// navigation; read in `context`.
 #let papers-listed = state("nasapunk-papers-listed", false)

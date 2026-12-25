@@ -136,15 +136,15 @@ recent-posts = 0
 colors = {}
 
 # Header navigation: label and output file. A page written as
-# content/projects.typ publishes at "projects/index.html". "Papers" shows
-# only on a site that has some: a post with `paper` in its tola-meta, or the
-# `arxiv` option on.
+# content/projects.typ publishes at "projects/index.html". "Reading" shows
+# only on a site that has papers to list: a post with `paper` in its
+# tola-meta, or the `arxiv` option on.
 nav = [
   { label = "Home", output = "index.html" },
   { label = "Archive", output = "archive/index.html" },
   { label = "Tags", output = "tags/index.html" },
   { label = "Series", output = "series/index.html" },
-  { label = "Papers", output = "papers/index.html" },
+  { label = "Reading", output = "reading/index.html" },
   { label = "Search", output = "search/index.html" },
   { label = "About", output = "about/index.html" },
 ]

@@ -142,7 +142,7 @@
   }
   text += "## Optional\n\n"
   text += "- [Archive](" + address("archive/index.html") + "): every post by date\n"
-  if lists-papers(posts) { text += "- [Papers](" + address("papers/index.html") + "): the papers the posts are about or cite\n" }
+  if lists-papers(posts) { text += "- [Reading](" + address("reading/index.html") + "): the papers the posts are about or cite\n" }
   if has-feed { text += "- [RSS feed](" + address(feed-output) + "): the newest posts\n" }
 
   asset("llms.txt", text)

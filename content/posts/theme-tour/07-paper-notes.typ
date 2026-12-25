@@ -5,7 +5,7 @@
 #tola-meta((
   title: "[Tour 07] Notes on a Paper",
   date: "2026-12-01",
-  summary: "A post about a paper names it once: the post shows its title, authors and venue, and the Papers page lists it.",
+  summary: "A post about a paper names it once: the post shows its title, authors and venue, and the Reading page lists it.",
   tags: ("example", "series", "papers"),
   series: "Theme Tour",
   paper: (
@@ -53,9 +53,9 @@ paper: (
 ),
 ```
 
-= The Papers page
+= The Reading page
 
-#link(output-url("papers/index.html"))[Papers] lists every paper the posts are about, by year,
+#link(output-url("reading/index.html"))[Reading] lists every paper the posts are about, by year,
 with the notes on each. With the `arxiv` option on it also lists the papers
 the posts link to, and which posts cite them. The page and its link in the
 header appear once a site has a paper to list.

@@ -279,9 +279,10 @@
 
 /// The papers the posts are about (`paper` in tola-meta) or link to on arXiv
 /// (the `arxiv` option), by the year they came out, newest first, each with
-/// the posts that are notes on it and those that cite it.
-#let papers(posts) = page("papers/index.html", "Papers", posts: posts, {
-  layout.page-head("Papers", sub: "Reference library")
+/// the posts that are notes on it and those that cite it. Named "Reading":
+/// "Papers" in the header of a personal site means the author's own.
+#let papers(posts) = page("reading/index.html", "Reading", posts: posts, {
+  layout.page-head("Reading", sub: "Papers read and cited")
   context {
     let entries = (:)
     let blank(paper) = (paper: paper, notes: (), cited: ())

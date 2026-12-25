@@ -101,7 +101,7 @@
 // assets/scripts/footnotes.js previews on hover; the entry links on to
 // arXiv. Each such link leaves a `metadata` labelled <nasapunk-paper>
 // holding the paper's id and the page it is on: the list follows the order
-// papers are first cited in, and /papers/ names the posts that cite each.
+// papers are first cited in, and /reading/ names the posts that cite each.
 
 /// A link to the arXiv paper `id`. A link written without text
 /// (`#link("https://arxiv.org/abs/2407.21787")`, or the bare URL) reads

@@ -754,7 +754,7 @@ a[role="doc-biblioref"]:hover { background: var(--tint); }
 .fn-tip-open .paper-more::before { content: "\25BE\00A0"; }
 .paper-more:hover, .paper-more:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
 /* This site's own notes on a paper, by number (base.typ `paper-notes`), and on
-   /papers/ also the posts that cite it. */
+   /reading/ also the posts that cite it. */
 .paper-notes, .paper-posts { margin: 2px 0; font: 500 12px/1.6 var(--font-mono); }
 .paper-notes .label, .paper-posts .label { margin-right: 4px; }
 .fn-tip .paper-notes { margin-bottom: 6px; }
@@ -770,7 +770,7 @@ a[role="doc-biblioref"]:hover { background: var(--tint); }
 .subject-paper .paper-abstract { margin-top: 4px; }
 .subject-paper .paper-abstract p { margin-bottom: 0; }
 
-/* The papers page (pages.typ `papers`): a square before each paper, filled
+/* The reading page (pages.typ `papers`): a square before each paper, filled
    when the site has notes on it. */
 .paper-list { list-style: none; margin: 0 0 1.8em; padding: 0; }
 .paper-list > li { position: relative; margin: 0; padding: 10px 0 10px 24px; border-bottom: .5px solid var(--rule); font-size: 13px; line-height: 1.6; color: var(--muted); scroll-margin-top: 24px; }
@@ -1409,7 +1409,9 @@ html:has(.zoom[open]) { overflow: hidden; }
   .table-scroll > table { width: max-content; min-width: 100%; max-width: none; }
   .table-scroll > table :is(th, td) { max-width: 12em; }
   .header-bar { position: relative; flex-direction: column; align-items: flex-start; }
+  /* Tighter than on a desktop, so that all seven links fit one row. */
   .site-nav { flex-wrap: wrap; gap: 4px clamp(10px, 2.7vw, 16px); }
+  .site-nav a { letter-spacing: .05em; }
   /* The switch sits beside the title, not on a row of its own under the links. */
   .theme-toggle { position: absolute; top: 20px; right: calc(var(--gutter) - 8px); margin: 0; }
   .prose { font-size: 15px; }

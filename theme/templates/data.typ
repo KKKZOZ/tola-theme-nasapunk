@@ -25,7 +25,7 @@
   // number order, then the rest by date.
   part: optional(nullable(int), default: none),
   // The paper the post is about: an arXiv id, or a dictionary (papers.typ
-  // `paper-field`). Shown on the post and listed on /papers/.
+  // `paper-field`). Shown on the post and listed on /reading/.
   paper: optional(nullable(paper-field), default: none),
   // Home page order, as Hugo's `weight`: lower first, ties newest first.
   // Posts without one, or with Hugo's "unset" 0, weigh 100, so `weight: 1`
