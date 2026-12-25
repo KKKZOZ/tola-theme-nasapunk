@@ -1,3 +1,4 @@
+#import "@tola/address:0.0.0": output-url
 #import "@tola/source:0.0.0": tola-meta
 #import "@tola-modules/nasapunk:0.0.0": xref
 
@@ -54,7 +55,7 @@ paper: (
 
 = The Papers page
 
-#link("/papers/")[Papers] lists every paper the posts are about, by year,
+#link(output-url("papers/index.html"))[Papers] lists every paper the posts are about, by year,
 with the notes on each. With the `arxiv` option on it also lists the papers
 the posts link to, and which posts cite them. The page and its link in the
 header appear once a site has a paper to list.
