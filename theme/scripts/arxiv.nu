@@ -1,7 +1,6 @@
 # The `arxiv` build hook (tola-module.toml): finds every arXiv paper the
-# site's Typst sources link to and keeps their metadata in data/arxiv.json,
-# which the theme reads to preview and list them (`paper-ref` and
-# `endnotes` in templates/base.typ). Papers already in the file are not
+# site's Typst sources link to or are about (`paper` in tola-meta) and keeps their metadata in data/arxiv.json,
+# which the theme reads to preview and list them (templates/papers.typ). Papers already in the file are not
 # fetched again, so a run makes a request only when a post links to a new
 # paper; papers no source links to any more are dropped. The file changes
 # only when its contents do, so an unchanged run does not trigger a rebuild.
@@ -17,18 +16,24 @@ const BATCH = 100
 const PAUSE = 3sec
 
 # New-style ids (2407.21787) and old-style ones (hep-th/9901001), without
-# their version suffix. Kept in step with `arxiv-pattern` in base.typ.
+# their version suffix. Kept in step with `arxiv-pattern` in
+# papers.typ.
 const ID = '(?<id>\d{4}\.\d{4,5}|[a-z-]+(?:\.[A-Z]{2})?/\d{7})'
 
 def warn [message: string, ...notes: string] {
   diagnostic make $message --severity warning --code arxiv --notes $notes
 }
 
-# The ids linked from one source, in any of the URL forms arXiv serves.
+# The ids in one source: links, in any of the URL forms arXiv serves, and
+# tola-meta's `paper: "2407.21787"` or `paper: (arxiv: "2407.21787", ...)`.
 def ids-in [file: path]: nothing -> list<string> {
-  open --raw $file
-  | parse --regex ('arxiv\.org/(?:abs|pdf|html)/' + $ID)
-  | get id
+  let text = open --raw $file
+  [
+    ('arxiv\.org/(?:abs|pdf|html)/' + $ID)
+    ('\b(?:paper|arxiv):\s*"(?:(?i:arxiv):\s*)?' + $ID + '(?:v\d+)?"')
+  ]
+  | each {|pattern| $text | parse --regex $pattern | get id }
+  | flatten
 }
 
 # One Atom element's text, with runs of white space (arXiv wraps titles and

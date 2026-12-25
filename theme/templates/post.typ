@@ -10,11 +10,12 @@
 #import "@tola/document:0.0.0": plain-text
 #import "/templates/base.typ": captioned, doc-query, endnotes, figure-anchor
 #import "@tola/site:0.0.0": site
-#import "/config.typ": doc-prefix, extras, social-image, toc-depth
-#import "/templates/data.typ": series-parts, series-tone
+#import "/config.typ": extras, social-image, toc-depth
+#import "/templates/data.typ": doc-number, pad, series-parts, series-tone
 #import "/templates/layout.typ" as layout: fmt-date, label, series-href
 #import "/templates/agents.typ": source-output
 #import "/templates/page.typ": html-document
+#import "/templates/papers.typ": paper-abstract, paper-line, resolve-paper
 #import "/templates/social.typ": post-card
 
 // ============================================================================
@@ -23,15 +24,6 @@
 // The NASA tech-report cover table under the post title: document number,
 // date, GMT day-of-year and estimated reading time. The "Cite" button beside
 // the number copies a citation (assets/scripts/copy.js).
-
-#let pad(n, width) = "0" * calc.max(0, width - str(n).len()) + str(n)
-
-/// "TN-003": publication order, oldest first. Pages outside the post
-/// list (lab/) are not numbered.
-#let doc-number(posts, output) = {
-  let i = posts.position(p => p.output == output)
-  if i != none { doc-prefix + "-" + pad(posts.len() - i, 3) }
-}
 
 /// "2026:292": year and day of year, as in mission logs.
 #let gmt-day(d) = if d == none { none } else { str(d.year()) + ":" + pad(d.ordinal(), 3) }
@@ -121,6 +113,25 @@
     if newer != none {
       html.a(class: "next", href: newer.permalink, { label[Next →]; html.div(class: "post-nav-title", newer.title) })
     }
+  })
+}
+
+// ============================================================================
+// Paper
+// ============================================================================
+
+/// The paper the post is about (`paper` in tola-meta), under the control
+/// block: title, authors, venue, and the abstract folded away.
+#let paper-box(paper) = if paper != none {
+  html.elem("section", attrs: (class: "subject-paper", aria-label: "Paper", data-pagefind-ignore: ""), {
+    html.div(class: "subject-paper-head", {
+      html.span(class: "label accent", "Subject paper")
+      if paper.id != none { html.a(class: "label", href: "https://arxiv.org/pdf/" + paper.id, "PDF") }
+    })
+    html.div(class: "paper-title", if paper.url != none { html.a(href: paper.url, paper.title) } else { paper.title })
+    let line = paper-line(paper)
+    if line != none { html.div(class: "paper-meta", line) }
+    paper-abstract(paper)
   })
 }
 
@@ -241,6 +252,8 @@
         // A hand-written footnote ref in a heading carries an id; the heading
         // keeps it, the ToC copy drops it.
         show html.elem.where(tag: "sup"): none
+        // Links cannot nest: a symbol or a link in a heading is plain here.
+        show link: it => it.body
         html.span(h.body)
       }))
     })
@@ -272,7 +285,8 @@
 // ============================================================================
 // Every link from a post's text to another post leaves a mark (`cite-mark`
 // in base.typ): `xref`, `related` and plain links alike. A post lists the
-// posts whose marks point at it, newest first.
+// posts whose marks point at it, newest first; a note on an arXiv paper
+// (`paper`) also lists the posts that cite the paper.
 
 #let cited-by(posts, output) = context {
   let trim(s) = s.split("#").first().trim("/")
@@ -280,6 +294,9 @@
   if me == none { return }
   // The site is one Bundle: a bare `query` sees every page.
   let from = query(<nasapunk-cite>).map(m => m.value).filter(v => trim(v.to) == trim(me.permalink)).map(v => v.from)
+  if me.paper != none and me.paper.id != none {
+    from += query(<nasapunk-paper>).map(m => m.value).filter(v => v.id == me.paper.id).map(v => v.from)
+  }
   let citing = posts.filter(p => p.output != output and p.output in from)
   if citing.len() == 0 { return }
   html.elem("section", attrs: (class: "cited-by", data-pagefind-ignore: ""), {
@@ -341,6 +358,7 @@
         if m.summary != none { html.p(class: "post-summary", m.summary) }
         layout.tag-list(m.tags)
         doc-control(m, body, posts, page.output)
+        paper-box(resolve-paper(m.paper, m.title))
         series-box(if m.series != none { m.series.at(0, default: none) }, posts, page.output)
       })
       html.div(class: "post-body", {

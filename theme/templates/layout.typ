@@ -5,6 +5,7 @@
 #import "/templates/colors.typ": colors-css
 #import "/config.typ": content-width, extras, mission, nav-items, search, social-image, social-links
 #import "/templates/feeds.typ": feed-output, has-feed
+#import "/templates/papers.typ": papers-listed
 #import "/templates/util.typ": cls, social-tags, theme-asset
 #import "@tola/head:0.0.0": head-metadata
 #import "@tola/address:0.0.0": asset-url, output-url, slugify
@@ -209,6 +210,7 @@
       let here = current-document().output
       for (name, output) in nav-items {
         if output == "search/index.html" and not search { continue }
+        if output == "papers/index.html" and not papers-listed.get() { continue }
         // Home stays lit on the home page's following pages (page/2/, ...).
         let active = here == output or (output == "index.html" and here.starts-with("page/"))
         html.a(class: cls("label", if active { "is-active" }), href: output-url(output), name)

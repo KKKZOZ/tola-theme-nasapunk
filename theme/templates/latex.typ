@@ -1,5 +1,5 @@
 // LaTeX for Typst formulas, so a copied selection can carry them as text.
-// Import: #import "/templates/latex.typ": to-latex
+// Import: #import "/templates/latex.typ": to-latex, latex-key
 //
 // A formula's source text is gone once Typst has parsed it; what remains is
 // its content tree (attach, frac, lr, ...). `to-latex` walks that tree and
@@ -489,3 +489,8 @@
     issues: issues,
   )
 }
+
+/// LaTeX for one part of a formula, to compare it with others: without
+/// spaces, and with one command for bold, which Typst's `bold` and LaTeX's
+/// `\mathbf` set apart. Needs `context`, as `to-latex` does.
+#let latex-key(node) = _bare(_conv(node)).replace(regex("\\s"), "").replace("\\boldsymbol", "\\mathbf")

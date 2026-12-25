@@ -12,6 +12,7 @@
 #import "@tola/site:0.0.0": project-path, site
 #import "/config.typ": publish-sources, source-imports
 #import "/templates/feeds.typ": feed-output, has-feed
+#import "/templates/papers.typ": lists-papers
 
 /// The file a page's source is published as, beside its HTML:
 /// "posts/x/index.html" -> "posts/x/index.typ.txt". `none` when the
@@ -141,6 +142,7 @@
   }
   text += "## Optional\n\n"
   text += "- [Archive](" + address("archive/index.html") + "): every post by date\n"
+  if lists-papers(posts) { text += "- [Papers](" + address("papers/index.html") + "): the papers the posts are about or cite\n" }
   if has-feed { text += "- [RSS feed](" + address(feed-output) + "): the newest posts\n" }
 
   asset("llms.txt", text)

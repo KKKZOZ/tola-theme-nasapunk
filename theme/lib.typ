@@ -21,11 +21,12 @@
 #import "/templates/feeds.typ": feeds
 #import "/templates/page.typ": page
 #import "/templates/pages.typ" as pages
+#import "/templates/papers.typ": lists-papers, papers-listed
 #import "/templates/post.typ": post
 #import "/templates/social.typ": social-card
 
 // Components for content sources.
-#import "/utils/ui.typ": callout, cols, demo, fold, gallery, hint, img, qa, related, term, xref
+#import "/utils/ui.typ": callout, cols, demo, fold, gallery, hint, img, qa, related, symbols, term, xref
 #import "/utils/mitex.typ": mi, mitex
 #import "/utils/diagram.typ": diagram, divider, edge, flow, flows, n, node, note, timeline
 #import "/utils/figure.typ": arrow, axis-stroke, box-swatch, brace, c, card, cells, coord, curve-arrow, frame, grid-stroke, hbars, lanes, legend, line-swatch, num, pill, seg, series, tag, txt, x-grid, x-ticks, y-grid
@@ -63,6 +64,7 @@
 
   draft-index.update(draft-urls(sources))
   left-out-index.update(left-out-posts(sources))
+  papers-listed.update(lists-papers(posts))
 
   for entry in selected {
     if entry.source.id.starts-with("posts/") or entry.source.id.starts-with("lab/") {
@@ -76,6 +78,7 @@
   pages.archive(posts)
   pages.tags(posts)
   pages.series(posts)
+  if lists-papers(posts) { pages.papers(posts) }
   if search-enabled { pages.search() }
   pages.not-found()
 

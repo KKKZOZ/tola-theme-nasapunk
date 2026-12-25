@@ -1,13 +1,15 @@
 // Pages built from the post list rather than written as sources: home,
-// archive, tags, series, search and the 404 page. `render-site` (lib.typ) emits each one.
+// archive, tags, series, papers, search and the 404 page. `render-site` (lib.typ) emits each one.
 // Import: #import "/templates/pages.typ" as pages
 
 #import "@tola/address:0.0.0": output-url
 #import "@tola/site:0.0.0": site
 #import "/config.typ": posts-per-page
+#import "/templates/base.typ": post-ref
 #import "/templates/data.typ": series-parts, series-tone
 #import "/templates/layout.typ" as layout
 #import "/templates/page.typ": page
+#import "/templates/papers.typ": arxiv-paper, paper-abstract, paper-key, paper-line, paper-slug
 #import "/templates/post.typ": doc-number, pad, part-title
 #import "/templates/util.typ": theme-asset
 
@@ -272,6 +274,65 @@
         }))
       })
     })
+  }
+})
+
+/// The papers the posts are about (`paper` in tola-meta) or link to on arXiv
+/// (the `arxiv` option), by the year they came out, newest first, each with
+/// the posts that are notes on it and those that cite it.
+#let papers(posts) = page("papers/index.html", "Papers", posts: posts, {
+  layout.page-head("Papers", sub: "Reference library")
+  context {
+    let entries = (:)
+    let blank(paper) = (paper: paper, notes: (), cited: ())
+    for p in posts.filter(p => p.paper != none) {
+      let key = paper-key(p.paper)
+      let entry = entries.at(key, default: blank(p.paper))
+      entry.notes.push(p)
+      entries.insert(key, entry)
+    }
+    // The site is one Bundle: a bare `query` sees every page.
+    for (id, from) in query(<nasapunk-paper>).map(m => (m.value.id, m.value.from)).dedup() {
+      let p = posts.find(p => p.output == from)
+      if p == none { continue }
+      let entry = entries.at(id, default: blank(arxiv-paper(id)))
+      if not entry.notes.any(n => n.output == from) { entry.cited.push(p) }
+      entries.insert(id, entry)
+    }
+    let all = entries.pairs().map(((key, e)) => (key: key, ..e))
+    let years = all.map(e => e.paper.year).filter(y => y != none).sorted()
+    index-stats((
+      ("Papers", str(all.len())),
+      ("With notes", str(all.filter(e => e.notes.len() > 0).len())),
+      ("Cited", str(all.filter(e => e.cited.len() > 0).len())),
+      ("Published", if years.len() > 0 { str(years.first()) + "–" + str(years.last()) } else { "—" }),
+    ))
+    if all.len() == 0 {
+      html.p(class: "index-empty", "No papers yet: the papers posts are about or cite are listed here.")
+    }
+    // The post's number, which previews the post; its title for screen
+    // readers and touch screens.
+    let doc-links(name, ps) = if ps.len() > 0 {
+      html.div(class: "paper-posts", {
+        html.span(class: "label", name)
+        for p in ps { " "; post-ref(posts, p, html.a(href: p.permalink, aria-label: p.title, doc-number(posts, p.output))) }
+      })
+    }
+    for year in years.dedup().rev() + if all.any(e => e.paper.year == none) { (none,) } {
+      let items = all.filter(e => e.paper.year == year).sorted(key: e => lower(e.paper.title)).sorted(key: e => e.paper.date, by: (a, b) => a >= b)
+      html.section(class: "index-section", {
+        layout.index-heading(if year != none { str(year) } else { "Undated" }, items.len(), id: if year != none { "y" + str(year) } else { "undated" })
+        html.ol(class: "paper-list", for e in items {
+          html.li(id: "paper-" + paper-slug(e.key), class: if e.notes.len() > 0 { "has-notes" } else { "" }, {
+            html.div(class: "paper-title", if e.paper.url != none { html.a(href: e.paper.url, e.paper.title) } else { e.paper.title })
+            html.div(class: "paper-meta", paper-line(e.paper))
+            doc-links("Notes", e.notes)
+            doc-links("Cited in", e.cited)
+            paper-abstract(e.paper)
+          })
+        })
+      })
+    }
   }
 })
 

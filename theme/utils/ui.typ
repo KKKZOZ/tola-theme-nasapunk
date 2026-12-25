@@ -1,6 +1,6 @@
-// In-article components: callouts, hints, folds, Q&A lists, terms, images, columns,
-// cross-post links and source-plus-output demos.
-// Import: #import "/utils/ui.typ": callout, hint, fold, qa, term, img, gallery, cols, xref, related, demo
+// In-article components: callouts, hints, folds, Q&A lists, terms, symbols, images,
+// columns, cross-post links and source-plus-output demos.
+// Import: #import "/utils/ui.typ": callout, hint, fold, qa, term, symbols, img, gallery, cols, xref, related, demo
 
 #import "@tola/address:0.0.0": asset-url
 #import "@tola/image:0.0.0": image-metadata, img as responsive-img
@@ -8,6 +8,7 @@
 #import "/templates/base.typ": cite-mark, doc-query, palette, term-slug
 #import "/config.typ": content-width
 #import "/templates/data.typ": left-out-index, left-out-note, post-index
+#import "/templates/latex.typ": latex-key
 #import "/templates/layout.typ": fmt-date, label, spans
 
 /// Instrument-panel callout. Color is paired with a readable status label.
@@ -221,6 +222,27 @@
     if image != none { body = { html.div(class: "term-img", _img-tag(image, alt, _sizes(px: 336))); body } }
     [#metadata((name: name, body: body, credit: credit))<nasapunk-term>]
     html.a(class: "term-ref", id: "termref-" + slug, href: "#term-" + slug, name)
+  }
+}
+
+// ============================================================================
+// Symbols
+// ============================================================================
+
+/// What the symbols of the page's formulas mean, each a formula and its
+/// meaning: `#symbols(($eta$, [Learning rate]), ($W_t$, [Weights at step
+/// $t$]))`. Write it anywhere in the page; it shows nothing there. Every
+/// formula of the page that uses one of the symbols then explains it on
+/// hover (`mark-symbols` in templates/symbols.typ), and all are listed under
+/// "Symbols" after the text (`endnotes` in base.typ).
+#let symbols(..entries) = {
+  let usage = "symbols: write each symbol as a pair, a formula and its meaning, such as `($eta$, [Learning rate])`"
+  assert(entries.named().len() == 0, message: usage)
+  for entry in entries.pos() {
+    assert(type(entry) == array and entry.len() == 2, message: usage)
+    let (formula, meaning) = entry
+    assert(type(formula) == content and formula.func() == math.equation, message: usage)
+    context [#metadata((key: latex-key(formula.body), formula: formula, meaning: meaning))<nasapunk-symbol>]
   }
 }
 

@@ -1,10 +1,11 @@
 // Page metadata and the published post list.
-// Import: #import "/templates/data.typ": select-pages, post-records, series-parts, series-tone, post-index, draft-urls, draft-index, left-out-posts, left-out-index, left-out-note
+// Import: #import "/templates/data.typ": select-pages, post-records, doc-number, series-parts, series-tone, post-index, draft-urls, draft-index, left-out-posts, left-out-index, left-out-note
 
 #import "@tola/address:0.0.0": join-route, output-of, output-url, slugify
 #import "@tola/schema:0.0.0": date, nullable, one-or-many, optional, schema
 #import "@tola/source:0.0.0": parse-sources
-#import "/config.typ": recent-posts, toc-depth
+#import "/config.typ": doc-prefix, recent-posts, toc-depth
+#import "/templates/papers.typ": paper-field, resolve-paper
 
 /// The fields a source may declare with `tola-meta`; unknown keys are errors.
 #let page-schema = schema((
@@ -23,6 +24,9 @@
   // Position in the series (`series-parts`): numbered parts first, in
   // number order, then the rest by date.
   part: optional(nullable(int), default: none),
+  // The paper the post is about: an arXiv id, or a dictionary (papers.typ
+  // `paper-field`). Shown on the post and listed on /papers/.
+  paper: optional(nullable(paper-field), default: none),
   // Home page order, as Hugo's `weight`: lower first, ties newest first.
   // Posts without one, or with Hugo's "unset" 0, weigh 100, so `weight: 1`
   // pins a post to the top and `weight: 200` sinks it.
@@ -72,8 +76,8 @@
 }
 
 /// Dated pages under posts/, newest first, as flat records the templates
-/// read: title, date, updated, summary, tags, series, part, weight,
-/// permalink, output.
+/// read: title, date, updated, summary, tags, series, part, paper (papers.typ
+/// `resolve-paper`), weight, permalink, output.
 #let post-records(pages) = {
   pages
     .filter(page => page.source.id.starts-with("posts/") and page.source.meta.date != none)
@@ -87,6 +91,7 @@
         tags: m.tags,
         series: if m.series != none { m.series.at(0, default: none) },
         part: m.part,
+        paper: resolve-paper(m.paper, m.title),
         weight: if m.weight == 0 { 100 } else { m.weight },
         permalink: output-url(page.output),
         output: page.output,
@@ -94,6 +99,15 @@
     })
     .sorted(key: post => post.date)
     .rev()
+}
+
+#let pad(n, width) = "0" * calc.max(0, width - str(n).len()) + str(n)
+
+/// "TN-003": publication order, oldest first. Pages outside the post
+/// list (lab/) are not numbered.
+#let doc-number(posts, output) = {
+  let i = posts.position(p => p.output == output)
+  if i != none { doc-prefix + "-" + pad(posts.len() - i, 3) }
 }
 
 /// The posts the `recent-posts` option leaves out, as `post-records`; empty

@@ -8,6 +8,7 @@
 #import "@tola/feed:0.0.0": feed
 #import "@tola/sitemap:0.0.0": sitemap
 #import "/config.typ": feed-full-text, feed-size
+#import "/templates/papers.typ": lists-papers
 
 /// The feed's file, relative to the site root.
 #let feed-output = "feed.xml"
@@ -40,6 +41,7 @@
   // Listings and pages written as sources; lab/ test pages stay out.
   let dates = posts.map(p => (p.output, if p.updated != none { p.updated } else { p.date })).to-dict()
   let outputs = ("index.html", "archive/index.html", "tags/index.html", "series/index.html")
+  if lists-papers(posts) { outputs.push("papers/index.html") }
   outputs += pages.filter(page => not page.source.id.starts-with("lab/")).map(page => page.output)
   sitemap(targets: outputs.map(output => {
     if output in dates { (target: output, lastmod: dates.at(output)) } else { output }

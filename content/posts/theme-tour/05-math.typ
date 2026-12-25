@@ -1,5 +1,5 @@
 #import "@tola/source:0.0.0": tola-meta
-#import "@tola-modules/nasapunk:0.0.0": callout, demo, mi, mitex, to-latex
+#import "@tola-modules/nasapunk:0.0.0": callout, demo, mi, mitex, symbols, to-latex
 
 #tola-meta((
   title: "[Tour 05] Math and Copying as LaTeX",
@@ -131,6 +131,43 @@ render the same as the first and third rows and copy as written:
 #demo(```typst
 #mi(`\boldsymbol{\mathcal{A}}`) and #mi(`x + \boxed{y}`)
 ```)
+
+= Explaining symbols
+
+A page with many formulas can say what its symbols mean once, with `symbols`,
+anywhere in its source. The formulas stay as they are: point at a symbol, or
+tap it, and its meaning shows, and every other use of it on the page lights
+up. All of them are listed under "Symbols" after the text.
+
+```typst
+#import "@tola-modules/nasapunk:0.0.0": symbols
+
+#symbols(
+  ($W_t$, [Weights after step $t$]),
+  ($eta_t$, [Learning rate at step $t$]),
+  ($eta_"max"$, [Peak learning rate, reached at the end of the warm-up]),
+  ($lambda$, [Weight decay]),
+  ($cal(L)$, [Training loss]),
+)
+```
+
+#symbols(
+  ($W_t$, [Weights after step $t$]),
+  ($eta_t$, [Learning rate at step $t$]),
+  ($eta_"max"$, [Peak learning rate, reached at the end of the warm-up]),
+  ($lambda$, [Weight decay]),
+  ($cal(L)$, [Training loss]),
+)
+
+One step of gradient descent with weight decay takes $W_t$ to
+
+$ W_(t+1) = (1 - eta_t lambda) W_t - eta_t nabla cal(L)(W_t), quad eta_t = eta_"max" / 2 (1 + cos (pi t) / T) $
+
+so $norm(W_t)^2$ settles where the decay $lambda$ balances the gradient. The
+same symbols are found in formulas written with `mi`, such as
+#mi(`\lambda W_t`), and whatever stands above them, as in $W_t^top$. A symbol
+is matched with its index: $W_(t+1)$ above is not $W_t$. Explain the letter
+alone, `$W$`, to cover it with any index that has no entry of its own.
 
 = Design choices
 

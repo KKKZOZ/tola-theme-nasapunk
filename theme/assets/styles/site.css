@@ -753,6 +753,34 @@ a[role="doc-biblioref"]:hover { background: var(--tint); }
 .paper-more::before { content: "\25B8\00A0"; }
 .fn-tip-open .paper-more::before { content: "\25BE\00A0"; }
 .paper-more:hover, .paper-more:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
+/* This site's own notes on a paper, by number (base.typ `paper-notes`), and on
+   /papers/ also the posts that cite it. */
+.paper-notes, .paper-posts { margin: 2px 0; font: 500 12px/1.6 var(--font-mono); }
+.paper-notes .label, .paper-posts .label { margin-right: 4px; }
+.fn-tip .paper-notes { margin-bottom: 6px; }
+
+/* The paper a post is about (post.typ `paper-box`), under the control block. */
+.subject-paper { margin-top: 20px; padding: 10px 12px; border: .5px solid var(--rule); font-size: 13px; line-height: 1.6; color: var(--muted); }
+.subject-paper-head { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
+.subject-paper-head a { text-decoration: none; }
+.subject-paper-head a:hover { color: var(--orange); }
+.subject-paper .paper-title { font: 600 19px/1.3 var(--font-title); color: var(--ink); }
+.subject-paper .paper-title a { color: inherit; text-decoration: none; }
+.subject-paper .paper-title a:hover { color: var(--orange); }
+.subject-paper .paper-abstract { margin-top: 4px; }
+.subject-paper .paper-abstract p { margin-bottom: 0; }
+
+/* The papers page (pages.typ `papers`): a square before each paper, filled
+   when the site has notes on it. */
+.paper-list { list-style: none; margin: 0 0 1.8em; padding: 0; }
+.paper-list > li { position: relative; margin: 0; padding: 10px 0 10px 24px; border-bottom: .5px solid var(--rule); font-size: 13px; line-height: 1.6; color: var(--muted); scroll-margin-top: 24px; }
+.paper-list > li::marker { content: none; }
+.paper-list > li::before { content: ""; position: absolute; left: 2px; top: 18px; width: 8px; height: 8px; border: 1px solid var(--muted); }
+.paper-list > .has-notes::before { border-color: var(--orange); background: var(--orange); }
+.paper-list > li:target { background: var(--tint); }
+.paper-list .paper-title { font: 600 17px/1.35 var(--font-title); }
+.paper-list .paper-title a { color: var(--ink); text-decoration: none; }
+.paper-list .paper-title a:hover { color: var(--orange); }
 /* While a selection is dragged in a popover, the page around it cannot be
    selected, so the selection stays in the popover (footnotes.js). */
 .fn-tip-selecting body { -webkit-user-select: none; user-select: none; }
@@ -772,6 +800,22 @@ a[role="doc-biblioref"]:hover { background: var(--tint); }
 .endterms dt { font: 500 12px var(--font-mono); color: var(--orange); letter-spacing: .03em; }
 .endterms dd { margin: 0; }
 .endterms dd > p { margin: 0 0 .4em; }
+/* Symbols (utils/ui.typ `symbols`): each formula beside its meaning. In the
+   text a symbol shows it is explained only under the pointer, and then so
+   does every other use of it (footnotes.js). Its links lie over the glyphs
+   as transparent rectangles. */
+.endsymbols dl { margin: 8px 0 0; font-size: 13px; line-height: 1.65; color: var(--muted); }
+.endsymbols dl > div { display: grid; grid-template-columns: minmax(5em, max-content) 1fr; gap: 14px; align-items: baseline; padding: 3px 0; scroll-margin-top: 24px; }
+.endsymbols dl > div:target { color: var(--ink); background: var(--tint); }
+.endsymbols dt { color: var(--ink); }
+.endsymbols dt a { pointer-events: none; }
+.endsymbols dd { margin: 0; }
+.endsymbols dd > p { margin: 0; }
+[role="math"] a[href^="#symbol-"] { cursor: help; -webkit-tap-highlight-color: transparent; }
+/* A click focuses the link; the ring is for the keyboard. */
+[role="math"] a[href^="#symbol-"]:focus { outline: none; }
+[role="math"] a[href^="#symbol-"]:focus-visible { outline: 1px solid var(--orange); }
+[role="math"] a[href^="#symbol-"].is-lit rect { fill: var(--orange); fill-opacity: .18; }
 /* A term's picture and its credit, in the list and in the popover (.fn-tip). */
 .term-img { max-width: 240px; margin: 4px 0 6px; }
 .fn-tip .term-img { max-width: none; }
@@ -796,6 +840,21 @@ a[role="doc-biblioref"]:hover { background: var(--tint); }
 .fn-tip a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--orange); text-underline-offset: 3px; }
 .fn-tip code { font: .93em var(--font-mono); background: var(--code-bg); color: var(--blue); padding: .1em .35em; }
 .fn-tip p { margin: 0 0 .4em; }
+/* A symbol and its meaning. */
+.symbol-line { display: flex; align-items: baseline; gap: 12px; }
+.symbol-line > [role="math"] { flex: none; margin: 0; }
+.symbol-line p { margin: 0; }
+/* Another post: number, title and the first lines of its summary. */
+.fn-tip-post { width: min(440px, calc(100vw - 32px)); }
+.post-summary-line { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; color: var(--muted); }
+/* A figure or table: as wide as it is on the page, and scaled, or for a
+   table scrolled, to the room beside its ref (`--room`, footnotes.js). */
+.fn-tip-figure { width: max-content; max-width: min(var(--measure), 100vw - 32px); max-height: var(--room); padding: 12px 14px; overflow: auto; overscroll-behavior: contain; }
+.fn-tip-figure figure { margin: 0; }
+.fn-tip-figure :is(img, svg) { max-height: calc(var(--room) - 96px); }
+.fn-tip-figure figcaption { max-width: 80ch; margin-inline: auto; }
+/* A figure in view is not repeated: its caption lights up. */
+figure.is-lit > figcaption { color: var(--ink); background: var(--tint); }
 
 /* Copied formulas LaTeX has no counterpart for (assets/scripts/copy.js). */
 .latex-tip {
@@ -1350,7 +1409,7 @@ html:has(.zoom[open]) { overflow: hidden; }
   .table-scroll > table { width: max-content; min-width: 100%; max-width: none; }
   .table-scroll > table :is(th, td) { max-width: 12em; }
   .header-bar { position: relative; flex-direction: column; align-items: flex-start; }
-  .site-nav { flex-wrap: wrap; gap: 4px 16px; }
+  .site-nav { flex-wrap: wrap; gap: 4px clamp(10px, 2.7vw, 16px); }
   /* The switch sits beside the title, not on a row of its own under the links. */
   .theme-toggle { position: absolute; top: 20px; right: calc(var(--gutter) - 8px); margin: 0; }
   .prose { font-size: 15px; }

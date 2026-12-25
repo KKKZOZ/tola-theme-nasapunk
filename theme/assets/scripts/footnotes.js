@@ -1,12 +1,51 @@
-// Footnote, term and reference previews: hovering or focusing a note ref, a
-// term (`term` in utils/ui.typ), a citation or a link to an arXiv paper
-// (`paper-ref` in templates/base.typ) shows the note, definition, work or
-// paper in a popover. Touch
-// screens skip it; the link still leads down to the Notes or Terms section.
+// Previews: hovering or focusing a note ref, a term (`term` in
+// utils/ui.typ), a citation, a link to an arXiv paper (`paper-ref` in
+// templates/base.typ), a reference to a figure or table, or a link to
+// another post (`post-ref` there) shows what it leads to in a popover. So
+// does a symbol in a formula (`symbols` in utils/ui.typ), which also opens
+// on a click or a tap. Otherwise touch screens skip the popovers; the links
+// still lead there.
 // Idempotent: safe to run more than once on the same page.
 (() => {
-  const refs = [...document.querySelectorAll(":is(.fn-ref a, a.term-ref, a.paper-ref, a[role='doc-biblioref']):not([data-bound])")];
-  if (!refs.length || matchMedia("(hover: none)").matches) return;
+  const touch = matchMedia("(hover: none)").matches;
+  // Links in a formula are SVG elements, which have no `hash`.
+  const targetOf = (a) => {
+    const id = a.getAttribute("href").split("#")[1];
+    return id ? document.getElementById(decodeURIComponent(id)) : null;
+  };
+  // The figure a reference leads to: the anchor set before it, or itself.
+  const figureOf = (a) => {
+    const el = targetOf(a);
+    const figure = el?.matches(".figure-anchor") ? el.nextElementSibling : el;
+    return figure?.matches("figure") ? figure : null;
+  };
+  const kindOf = (a) =>
+    a.matches(".fn-ref a") ? "note"
+    : a.matches(".term-ref") ? "term"
+    : a.matches(".paper-ref") ? "paper"
+    : a.matches("[role='doc-biblioref']") ? "work"
+    : a.matches(".post-ref > a") ? "post"
+    : a.matches("[role='math'] a") ? "symbol"
+    : figureOf(a) ? "figure"
+    : null;
+
+  const kinds = new Map();
+  for (const a of document.querySelectorAll(".prose :is(a[href^='#'], .post-ref > a):not([data-bound]), .fn-ref a:not([data-bound])")) {
+    // The Symbols list shows each symbol beside its meaning already.
+    if (a.closest(".endsymbols dt")) continue;
+    const kind = kindOf(a);
+    if (kind && (!touch || kind === "symbol")) kinds.set(a, kind);
+  }
+  // In a formula, a symbol with a script links as a whole, over the links of
+  // symbols in the script: smaller links go in front.
+  for (const svg of new Set([...kinds].filter(([, kind]) => kind === "symbol").map(([a]) => a.closest("svg")))) {
+    const area = (a) => { const r = a.querySelector("rect"); return r ? r.width.baseVal.value * r.height.baseVal.value : 0; };
+    const links = [...svg.querySelectorAll("a[href^='#symbol-']")];
+    if (new Set(links.map((a) => a.getAttribute("href"))).size < 2) continue;
+    for (const a of links.sort((a, b) => area(b) - area(a))) a.parentNode.append(a);
+  }
+  const refs = [...kinds.keys()];
+  if (!refs.length) return;
 
   let tip = document.querySelector(".fn-tip");
   if (!tip) {
@@ -14,48 +53,101 @@
     tip.setAttribute("role", "tooltip");
     document.body.append(tip);
   }
+  let openTimer;
   let hideTimer;
-  // An opened abstract pins the popover: it stays while the reader reads and
+  // An opened abstract or a clicked symbol pins the popover: it stays while the reader reads and
   // selects in it, until a click outside it, Escape, or a ref reached from
   // the keyboard. `pressed`: a press that began in the popover, such as a
   // selection being dragged, is under way.
   let pinned = false;
   let pressed = false;
 
+  // What the popover is about, marked on the page while it is open: every
+  // use of a symbol, or the figure referred to when it is in view anyway.
+  let lit = [];
+  const light = (els) => {
+    for (const el of lit) el.classList.remove("is-lit");
+    lit = [...els];
+    for (const el of lit) el.classList.add("is-lit");
+  };
+
+  const make = (tag, className, text) => Object.assign(document.createElement(tag), { className, textContent: text });
+  // A copy of `el` for the popover, without the ids and controls of the page.
+  const copyOf = (el) => {
+    const copy = el.cloneNode(true);
+    for (const x of copy.querySelectorAll(".fn-back, .code-copy")) x.remove();
+    for (const x of [copy, ...copy.querySelectorAll("[id], [data-zoom], .is-lit")]) {
+      x.removeAttribute("id");
+      x.classList.remove("is-lit");
+      if (x.dataset.zoom) for (const name of ["data-zoom", "tabindex", "role", "aria-label"]) x.removeAttribute(name);
+    }
+    return copy;
+  };
+
+  // The popover's head and content for each kind of ref.
+  const views = {
+    note: (a, el) => [`Note ${a.textContent}`, ...copyOf(el).childNodes],
+    // A term's entry is a <dt> and a <dd>: the popover shows the <dd>'s text.
+    term: (a, el) => [`Term / ${a.textContent}`, ...copyOf(el.querySelector("dd")).childNodes],
+    // A work leads with its number, "[2]", which moves to the head.
+    work: (a, el) => {
+      const body = copyOf(el);
+      const number = body.querySelector(".prefix");
+      number?.remove();
+      return [`Reference ${number?.textContent ?? ""}`.trim(), ...body.childNodes];
+    },
+    // A paper's abstract is folded in the list and open in the popover.
+    paper: (a, el) => {
+      const body = copyOf(el);
+      const abstract = body.querySelector(".paper-abstract");
+      abstract?.replaceWith(make("p", "paper-abstract", abstract.querySelector("p").textContent));
+      return [`Paper / arXiv ${el.id.replace("paper-", "")}`, ...body.childNodes];
+    },
+    post: (a) => {
+      const { title, meta, summary } = a.parentElement.dataset;
+      return ["Post", make("div", "paper-title", title), make("div", "paper-meta", meta), ...(summary ? [make("p", "post-summary-line", summary)] : [])];
+    },
+    // The figure's caption names it. In a .prose box, which styles it.
+    figure: (a, el) => {
+      const box = make("div", "prose", "");
+      box.append(copyOf(el));
+      return [null, box];
+    },
+    symbol: (a, el) => {
+      const box = make("div", "symbol-line", "");
+      const meaning = make("div", "", "");
+      meaning.append(...copyOf(el.querySelector("dd")).childNodes);
+      box.append(...copyOf(el.querySelector("dt")).childNodes, meaning);
+      return ["Symbol", box];
+    },
+  };
+
   const show = (a, hover = false) => {
     if (pinned && hover) return;
-    const note = document.getElementById(decodeURIComponent(a.hash.slice(1)));
-    if (!note) return;
+    const kind = kinds.get(a);
+    const el = kind === "post" ? a : kind === "figure" ? figureOf(a) : targetOf(a);
+    if (!el) return;
     // The note already sits in the margin beside this line (below).
     if (a.sidenote?.offsetParent) return;
     clearTimeout(hideTimer);
-    const head = Object.assign(document.createElement("div"), { className: "label accent" });
-    const isTerm = a.classList.contains("term-ref");
-    const isWork = a.getAttribute("role") === "doc-biblioref";
-    const isPaper = a.classList.contains("paper-ref");
-    // A term's entry is a <dt> and a <dd>: the popover shows the <dd>'s text.
-    const body = (isTerm ? note.querySelector("dd") : note).cloneNode(true);
-    body.removeAttribute("id");
-    body.querySelector(".fn-back")?.remove();
-    // A paper's abstract is folded in the list and open in the popover.
-    const abstract = isPaper ? body.querySelector(".paper-abstract") : null;
-    abstract?.replaceWith(Object.assign(abstract.querySelector("p"), { className: "paper-abstract" }));
-    // A work leads with its number, "[2]", which moves to the head.
-    const number = isWork ? body.querySelector(".prefix") : null;
-    number?.remove();
-    head.textContent = isTerm
-      ? `Term / ${a.textContent}`
-      : isPaper
-        ? `Paper / arXiv ${decodeURIComponent(a.hash).replace("#paper-", "")}`
-        : isWork
-        ? `Reference ${number?.textContent ?? ""}`.trim()
-        : `Note ${a.textContent}`;
-    tip.replaceChildren(head, ...body.childNodes);
-    tip.classList.toggle("fn-tip-paper", isPaper);
-    tip.classList.remove("fn-tip-open");
     pinned = false;
+    if (kind === "figure") {
+      const r = el.getBoundingClientRect();
+      if (r.height && r.top >= 0 && r.bottom <= innerHeight) {
+        tip.hidden = true;
+        light([el]);
+        return;
+      }
+    }
+    light(kind === "symbol" ? document.querySelectorAll(`.prose [role='math'] a[href="${a.getAttribute("href")}"]`) : []);
+    const [head, ...body] = views[kind](a, el);
+    tip.replaceChildren(...(head ? [make("div", "label accent", head)] : []), ...body);
+    tip.className = `fn-tip fn-tip-${kind}`;
     tip.hidden = false;
-    if (isPaper) expandable(a);
+    if (kind === "paper") expandable(a);
+    // A figure is scaled to the larger room, under or over the ref.
+    const r = a.getBoundingClientRect();
+    tip.style.setProperty("--room", `${Math.max(r.top, innerHeight - r.bottom, 280) - 16}px`);
     place(a);
   };
 
@@ -101,14 +193,17 @@
   // A short delay lets the pointer travel from the ref into the popover.
   // A pinned popover, or one a press is under way in, stays.
   const hide = () => {
+    clearTimeout(openTimer);
     if (pinned || pressed) return;
     clearTimeout(hideTimer);
-    hideTimer = setTimeout(() => pinned || (tip.hidden = true), 120);
+    hideTimer = setTimeout(() => pinned || close(), 120);
   };
   const close = () => {
     pinned = false;
+    clearTimeout(openTimer);
     clearTimeout(hideTimer);
     tip.hidden = true;
+    light([]);
   };
 
   // Sidenotes: on windows with a left margin (assets/styles/toc-float.css
@@ -161,10 +256,32 @@
     document.fonts?.ready.then(place);
   }
 
-  for (const a of refs) {
+  // Previews larger than a few lines wait until the pointer rests on the
+  // ref, unless one is open already.
+  const enter = (a) => {
+    clearTimeout(openTimer);
+    if (tip.hidden && ["figure", "post"].includes(kinds.get(a))) openTimer = setTimeout(show, 180, a, true);
+    else show(a, true);
+  };
+  for (const [a, kind] of kinds) {
     a.dataset.bound = "1";
-    a.addEventListener("mouseenter", () => show(a, true));
-    a.addEventListener("focus", () => show(a));
+    if (kind === "symbol") {
+      // Formulas hold many: the keyboard reaches them in the Symbols list.
+      a.setAttribute("tabindex", "-1");
+      // The popover says it all, so a click (the first of a double click,
+      // which selects the formula) stays on the line.
+      a.addEventListener("click", (e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+        e.preventDefault();
+        show(a);
+        pinned = true;
+      });
+      // Dragging over a formula selects it, not its links.
+      a.addEventListener("dragstart", (e) => e.preventDefault());
+      if (touch) continue;
+    }
+    a.addEventListener("mouseenter", () => enter(a));
+    a.addEventListener("focus", () => kind === "symbol" || show(a));
     a.addEventListener("mouseleave", hide);
     a.addEventListener("blur", hide);
   }

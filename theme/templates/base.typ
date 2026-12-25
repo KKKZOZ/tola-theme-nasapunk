@@ -7,10 +7,12 @@
 // `palette`: the theme's colours by day (templates/colors.typ), for drawings
 // that should match the page; each follows the night theme too.
 #import "/templates/colors.typ": palette
-#import "/config.typ": arxiv-papers, bibliography-style, cjk-font, code-dark-theme, code-theme
+#import "/config.typ": bibliography-style, cjk-font, code-dark-theme, code-theme
 #import "/templates/code-theme.typ": code-look
-#import "/templates/data.typ": draft-index, left-out-index, left-out-note
+#import "/templates/data.typ": doc-number, draft-index, left-out-index, left-out-note, post-index
 #import "/templates/latex.typ": probe, to-latex
+#import "/templates/papers.typ": arxiv-id, arxiv-paper, paper-abstract, paper-line, paper-slug
+#import "/templates/symbols.typ": mark-symbols
 
 // Rajdhani and IBM Plex Mono come from typst-fonts/ (`[typst] fonts`); CJK text uses
 // the `cjk-font` option (config.typ), else any system font that has the glyphs.
@@ -38,14 +40,22 @@
 /// a formula it cannot convert holds a placeholder, and `data-latex-issues`
 /// names the parts that stopped it. A formula without `alt` has its LaTeX
 /// as the label screen readers read.
+///
+/// The symbols the page explains (`symbols` in utils/ui.typ) are linked to
+/// their entries in the SVG only: LaTeX and label come from the formula as
+/// written.
 #let math-svg(it) = context {
   // Laid out only to be measured by latex.typ.
   if it.at("alt", default: none) == probe { return it }
-  let body = {
+  let look(it) = {
     set text(size: 1.15em, weight: 450, stroke: .2pt + text.fill)
     it
   }
-  if target() != "html" { return body }
+  if target() != "html" { return look(it) }
+  let entries = doc-query(<nasapunk-symbol>)
+  let marked = if entries.len() > 0 { mark-symbols(it.body, entries.map(e => e.value)) }
+  // `probe` keeps the rebuilt formula from coming back here.
+  let body = look(if marked == none { it } else { math.equation(marked, block: it.block, alt: probe) })
   // A formula from utils/mitex.typ carries its source as `alt`.
   let latex = if it.at("label", default: none) == <nasapunk-mitex> {
     (latex: it.alt, issues: ())
@@ -74,7 +84,9 @@
 //
 // Terms (`term` in utils/ui.typ) work the same way: the term in the text
 // links to its definition in a "Terms" section after the notes. Each
-// definition is a `metadata` labelled <nasapunk-term>.
+// definition is a `metadata` labelled <nasapunk-term>. So do symbols
+// (`symbols` there), each a `metadata` labelled <nasapunk-symbol>, which the
+// page's formulas link to (`math-svg`).
 
 /// 1-based number of the footnote at `loc`. Needs `context`.
 #let note-number(loc) = doc-query(selector(footnote).before(loc)).len()
@@ -84,49 +96,51 @@
 #let term-slug(name) = slugify(name, mode: "ascii")
 
 // arXiv papers (the `arxiv` option): a link to a paper the `arxiv` hook
-// has fetched (config.typ `arxiv-papers`) keeps its text but leads to the
+// has fetched (papers.typ `arxiv-id`) keeps its text but leads to the
 // paper's entry under "References" after the text, which
 // assets/scripts/footnotes.js previews on hover; the entry links on to
 // arXiv. Each such link leaves a `metadata` labelled <nasapunk-paper>
-// holding the paper's id, so the list follows the order papers are first
-// cited in.
-
-/// A link to an arXiv abstract, PDF or HTML page; the id is the first
-/// capture, without its version. Kept in step with `ID` in scripts/arxiv.nu.
-#let arxiv-pattern = regex("^https?://(?:www\\.|export\\.)?arxiv\\.org/(?:abs|pdf|html)/(\\d{4}\\.\\d{4,5}|[a-z-]+(?:\\.[A-Z]{2})?/\\d{7})(?:v\\d+)?(?:\\.pdf)?/?(?:[?#].*)?$")
-
-/// The id of the paper `dest` links to, if the `arxiv` hook has fetched it.
-#let arxiv-id(dest) = {
-  if arxiv-papers == none or type(dest) != str { return none }
-  let m = dest.match(arxiv-pattern)
-  if m != none and m.captures.first() in arxiv-papers { m.captures.first() }
-}
-
-/// Slug of a paper: its entry has the id "paper-" + slug, and the first
-/// link to it "paperref-" + slug. Old-style ids hold a slash.
-#let paper-slug(id) = id.replace("/", "-")
+// holding the paper's id and the page it is on: the list follows the order
+// papers are first cited in, and /papers/ names the posts that cite each.
 
 /// A link to the arXiv paper `id`. A link written without text
 /// (`#link("https://arxiv.org/abs/2407.21787")`, or the bare URL) reads
 /// "arXiv 2407.21787".
-#let paper-ref(it, id) = {
-  [#metadata(id)<nasapunk-paper>]
-  context {
-    let slug = paper-slug(id)
-    let auto-text = it.body.func() == text and it.body.text == it.dest
-    let attrs = (class: "paper-ref", href: "#paper-" + slug)
-    if doc-query(selector(<nasapunk-paper>).before(here())).filter(m => m.value == id).len() == 1 {
-      attrs.insert("id", "paperref-" + slug)
-    }
-    html.a(..attrs, if auto-text { "arXiv " + id } else { it.body })
+#let paper-ref(it, id) = context {
+  let slug = paper-slug(id)
+  let auto-text = it.body.func() == text and it.body.text == it.dest
+  let attrs = (class: "paper-ref", href: "#paper-" + slug)
+  if not doc-query(selector(<nasapunk-paper>).before(here())).any(m => m.value.id == id) {
+    attrs.insert("id", "paperref-" + slug)
+  }
+  [#metadata((id: id, from: current-document().output))<nasapunk-paper>]
+  html.a(..attrs, if auto-text { "arXiv " + id } else { it.body })
+}
+
+/// `body`, a link to the post `p`, with what assets/scripts/footnotes.js
+/// previews on hover: its number, title and summary.
+#let post-ref(posts, p, body) = {
+  let about = (doc-number(posts, p.output), p.date.display("[year]-[month]-[day]"), p.series).filter(x => x != none)
+  let attrs = (class: "post-ref", data-title: p.title, data-meta: about.join(" · "))
+  if p.summary != none { attrs.insert("data-summary", p.summary) }
+  html.elem("span", attrs: attrs, body)
+}
+
+/// Links to this site's own notes on the paper `id`, on any other page.
+#let paper-notes(id) = {
+  let here = current-document().output
+  let posts = post-index.get()
+  let notes = posts.filter(p => p.paper != none and p.paper.id == id and p.output != here)
+  if notes.len() > 0 {
+    html.div(class: "paper-notes", {
+      html.span(class: "label", "Notes")
+      for p in notes { " "; html.a(href: p.permalink, title: p.title, doc-number(posts, p.output)) }
+    })
   }
 }
 
-/// "A, B, C" for up to four authors, else "A, B, C et al.".
-#let paper-authors(names) = if names.len() <= 4 { names.join(", ") } else { names.slice(0, 3).join(", ") + " et al." }
-
-/// The "Notes", "References" (arXiv papers) and "Terms" sections; each
-/// renders nothing when the page has no footnotes, papers or terms.
+/// The "Notes", "References" (arXiv papers), "Terms" and "Symbols" sections;
+/// each renders nothing when the page has nothing to list there.
 #let endnotes() = context {
   let notes = doc-query(footnote)
   if notes.len() > 0 {
@@ -142,29 +156,23 @@
       })
     })
   }
-  let papers = doc-query(<nasapunk-paper>).map(it => it.value).dedup()
+  let papers = doc-query(<nasapunk-paper>).map(it => it.value.id).dedup()
   if papers.len() > 0 {
     // A page that also has a `#bibliography` keeps "References" for it.
     let title = if doc-query(bibliography).len() > 0 { "arXiv papers" } else { "References" }
     html.elem("section", attrs: (class: "endnotes papers", role: "doc-bibliography"), {
       html.div(class: "label accent", title)
       html.ol(for id in papers {
-        let p = arxiv-papers.at(id)
+        let p = arxiv-paper(id)
         let slug = paper-slug(id)
         html.li(id: "paper-" + slug, {
           html.div(class: "paper-title", {
-            html.a(href: "https://arxiv.org/abs/" + id, p.title)
+            html.a(href: p.url, p.title)
             html.a(class: "fn-back", href: "#paperref-" + slug, aria-label: "Back to text", "↩")
           })
-          html.div(class: "paper-meta", (paper-authors(p.authors), p.published.slice(0, 4), "arXiv:" + id).join(" · "))
-          // Kept out of search: abstracts would match queries the post
-          // itself is not about.
-          if p.abstract != "" {
-            html.elem("details", attrs: (class: "paper-abstract", data-pagefind-ignore: ""), {
-              html.elem("summary", "Abstract")
-              html.p(p.abstract)
-            })
-          }
+          html.div(class: "paper-meta", paper-line(p))
+          paper-notes(id)
+          paper-abstract(p)
         })
       })
     })
@@ -185,6 +193,20 @@
             html.a(class: "fn-back", href: "#termref-" + slug, aria-label: "Back to text", "↩")
             if t.credit != none { html.span(class: "term-credit", t.credit) }
           })
+        })
+      })
+    })
+  }
+  let symbols = doc-query(<nasapunk-symbol>).map(it => it.value)
+  let keys = symbols.map(s => s.key)
+  for (i, key) in keys.enumerate() { assert(key not in keys.slice(0, i), message: "a symbol is explained twice: " + key) }
+  if symbols.len() > 0 {
+    html.elem("section", attrs: (class: "endnotes endsymbols", role: "doc-glossary"), {
+      html.div(class: "label accent", "Symbols")
+      html.dl(for (i, s) in symbols.enumerate() {
+        html.div(id: "symbol-" + str(i + 1), {
+          html.dt(s.formula)
+          html.dd(s.meaning)
         })
       })
     })
@@ -224,7 +246,9 @@
   } else if left-out-index.get().any(post => post.permalink == path) {
     html.span(class: "draft-link", title: left-out-note, it.body)
   } else {
-    slug-fragment(it)
+    let posts = post-index.get()
+    let p = posts.find(p => p.permalink == path)
+    if p == none { slug-fragment(it) } else { post-ref(posts, p, slug-fragment(it)) }
     cite-mark(path)
   }
 }
